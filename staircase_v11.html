@@ -1,0 +1,3254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Staircase Solution v10</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+
+/* ════════════════════════════════════════════════
+   RESET
+════════════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* ════════════════════════════════════════════════
+   BASE
+════════════════════════════════════════════════ */
+body {
+  font-family: 'Inter', sans-serif;
+  background: #f6f6f6;
+  color: #111;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ════════════════════════════════════════════════
+   COMPONENT: NAVBAR
+   Engine reads: #navbar, #nav-questionnaire, #nav-devtools, #nav-dashboard
+   Engine reads classes: .nav-btn, .nav-btn.active, .nav-btn.locked
+════════════════════════════════════════════════ */
+#navbar {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: 52px;
+  background: #fff;
+  border-bottom: 1px solid #e8e8e8;
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  z-index: 100;
+  gap: 0;
+}
+
+.navbar-brand {
+  font-weight: 700;
+  font-size: .875rem;
+  color: #111;
+  letter-spacing: -.2px;
+  margin-right: auto;
+  white-space: nowrap;
+}
+.navbar-brand-sub {
+  color: #bbb;
+  font-weight: 400;
+}
+
+/* .nav-btn — engine classList reads these, names are fixed */
+.nav-btn {
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  height: 52px;
+  padding: 0 16px;
+  font-family: 'Inter', sans-serif;
+  font-size: .8rem;
+  font-weight: 500;
+  color: #999;
+  cursor: pointer;
+  transition: color .15s, border-color .15s;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.nav-btn:hover { color: #111; background: none; border-radius: 0; border-left: none; border-right: none; border-top: none; }
+.nav-btn.active { color: #111; border-bottom-color: #111; }
+.nav-btn.locked { color: #d0d0d0; cursor: not-allowed; }
+.nav-btn.locked:hover { color: #d0d0d0; }
+
+/* ════════════════════════════════════════════════
+   LAYOUT
+════════════════════════════════════════════════ */
+#app {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 80px 24px 80px;
+}
+
+/* ════════════════════════════════════════════════
+   PANELS & SCREENS
+   Engine reads: .panel, .panel.active, .screen, .screen.active
+════════════════════════════════════════════════ */
+.panel { display: none; }
+.panel.active { display: block; }
+.screen { display: none; }
+.screen.active { display: block; }
+
+/* ════════════════════════════════════════════════
+   COMPONENT: QUESTIONNAIRE — INTRO SCREEN
+════════════════════════════════════════════════ */
+.questionnaire-eyebrow {
+  font-size: .72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .8px;
+  color: #aaa;
+  margin-bottom: 14px;
+  display: block;
+}
+
+.questionnaire-hero-title {
+  font-size: 1.9rem;
+  font-weight: 700;
+  letter-spacing: -.6px;
+  line-height: 1.15;
+  margin-bottom: 8px;
+}
+
+.questionnaire-hero-sub {
+  font-size: .9rem;
+  color: #777;
+  margin-bottom: 32px;
+}
+
+.questionnaire-deliverables {
+  list-style: none;
+  margin-bottom: 36px;
+  border: 1px solid #e8e8e8;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff;
+}
+.questionnaire-deliverables li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 13px 16px;
+  font-size: .875rem;
+  color: #333;
+  border-bottom: 1px solid #f0f0f0;
+  line-height: 1.4;
+}
+.questionnaire-deliverables li:last-child { border-bottom: none; }
+
+.questionnaire-deliverable-dot {
+  width: 8px;
+  height: 8px;
+  background: #111;
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-top: 5px;
+}
+
+/* ════════════════════════════════════════════════
+   COMPONENT: QUESTIONNAIRE — QUESTION SCREENS
+════════════════════════════════════════════════ */
+
+/* .q-counter — engine never touches this class but it's referenced
+   by the existing HTML structure; keep the name */
+.q-counter {
+  font-size: .7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .7px;
+  color: #bbb;
+  margin-bottom: 10px;
+}
+
+.questionnaire-question-title {
+  font-size: 1.2rem;
+  font-weight: 600;
+  letter-spacing: -.3px;
+  margin-bottom: 6px;
+  color: #111;
+}
+
+.questionnaire-question-hint {
+  font-size: .875rem;
+  color: #777;
+  margin-bottom: 20px;
+}
+
+/* .radio-opt — engine's submitQ3/5/6/7 check name="q*":checked,
+   the label class is purely presentational but keep it for consistency */
+label.radio-opt {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  margin: 5px 0;
+  border: 1px solid #e8e8e8;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: .875rem;
+  color: #222;
+  line-height: 1.45;
+  transition: background .1s, border-color .1s;
+  background: #fff;
+}
+label.radio-opt:hover { background: #fafafa; border-color: #ccc; }
+label.radio-opt input[type="radio"] {
+  accent-color: #111;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+/* Number input (Q2) */
+.questionnaire-number-input {
+  font-family: 'Inter', sans-serif;
+  width: 130px;
+  padding: 10px 14px;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  font-size: 1rem;
+  color: #111;
+  background: #fff;
+  display: block;
+  margin-bottom: 4px;
+}
+.questionnaire-number-input:focus { outline: none; border-color: #111; }
+
+/* .rank-list — engine's resetRanking does querySelectorAll('#rank-list li') */
+.rank-list { list-style: none; }
+.rank-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  margin: 5px 0;
+  border: 1px solid #e8e8e8;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: .875rem;
+  color: #222;
+  background: #fff;
+  transition: background .1s, border-color .1s;
+  user-select: none;
+}
+.rank-list li:hover:not(.ranked) { background: #fafafa; border-color: #ccc; }
+/* .ranked — engine adds/removes this class in assignRank/resetRanking */
+.rank-list li.ranked { background: #f4f4f4; border-color: #e0e0e0; color: #999; }
+
+/* .rank-num — engine does el.querySelector('.rank-num').textContent */
+.rank-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #111;
+  color: #fff;
+  font-size: .72rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+/* .error — engine sets .textContent on these */
+.error {
+  color: #b91c1c;
+  font-size: .8rem;
+  margin-top: 8px;
+  min-height: 20px;
+}
+
+/* .nav-buttons — engine doesn't touch, presentational only */
+.nav-buttons {
+  margin-top: 28px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* ════════════════════════════════════════════════
+   SHARED UI: BUTTONS
+════════════════════════════════════════════════ */
+button {
+  font-family: 'Inter', sans-serif;
+  font-size: .85rem;
+  font-weight: 500;
+  padding: 9px 18px;
+  border: 1px solid #ddd;
+  border-radius: 7px;
+  background: #fff;
+  color: #111;
+  cursor: pointer;
+  transition: background .12s, border-color .12s;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+button:hover { background: #f4f4f4; border-color: #bbb; }
+
+/* .primary — used throughout static HTML and engine-generated HTML */
+button.primary { background: #111; color: #fff; border-color: #111; }
+button.primary:hover { background: #2a2a2a; border-color: #2a2a2a; }
+
+/* ════════════════════════════════════════════════
+   COMPONENT: SCROLLER (engine-built via buildScrollers/renderTrack)
+   All class names are fixed — engine generates this HTML
+════════════════════════════════════════════════ */
+.scroller-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 7px 0;
+  padding: 12px 14px;
+  background: #fff;
+  border: 1px solid #e8e8e8;
+  border-radius: 9px;
+}
+
+.scroller-label {
+  flex: 1;
+  font-size: .875rem;
+  color: #222;
+  line-height: 1.3;
+}
+
+/* engine generates <span> for the unit label */
+.scroller-label span,
+.scroller-label small {
+  display: block;
+  font-size: .7rem;
+  color: #bbb;
+  margin-top: 2px;
+}
+
+.scroller-widget {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+/* engine generates scroller-btn elements with inline handlers via buildScrollers() */
+.scroller-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: .9rem;
+  color: #bbb;
+  padding: 2px 10px;
+  margin: 0;
+  line-height: 1.4;
+  transition: color .1s;
+}
+.scroller-btn:hover { color: #111; background: none; }
+
+.scroller-viewport {
+  width: 68px;
+  height: 44px;
+  overflow: hidden;
+  position: relative;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  background: #fff;
+}
+.scroller-viewport::before,
+.scroller-viewport::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0;
+  height: 12px;
+  pointer-events: none;
+  z-index: 2;
+}
+.scroller-viewport::before { top: 0;    background: linear-gradient(to bottom, rgba(255,255,255,.95), transparent); }
+.scroller-viewport::after  { bottom: 0; background: linear-gradient(to top,   rgba(255,255,255,.95), transparent); }
+
+.scroller-track {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.scroller-item {
+  height: 44px;
+  line-height: 44px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  width: 68px;
+  text-align: center;
+  color: #111;
+}
+
+/* ════════════════════════════════════════════════
+   COMPONENT: DASHBOARD
+   Engine reads: #dash-locked, #dash-content
+   Engine writes innerHTML into #dash-content using these classes:
+     .result-block, .score-display, .band-display
+   Engine builds #dash-tracker-tasks using: .progress-task, .progress-task.done
+════════════════════════════════════════════════ */
+
+/* Locked state */
+#dash-locked {
+  text-align: center;
+  padding: 100px 24px;
+}
+.dashboard-locked-icon {
+  font-size: 2rem;
+  display: block;
+  margin-bottom: 16px;
+  opacity: .25;
+}
+.dashboard-locked-heading {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #ccc;
+  margin-bottom: 6px;
+}
+.dashboard-locked-hint {
+  font-size: .875rem;
+  color: #ccc;
+  margin-bottom: 20px;
+}
+
+/* ─────────────────────────────────────────────────
+   STAIRCASE CARD INTERNALS (v3+)
+   Injected by renderStaircaseVisual() into #staircase-visual
+───────────────────────────────────────────────── */
+.staircase-label {
+  font-size: .72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .6px;
+  color: #999;
+  margin-bottom: 14px;
+}
+.staircase-band-name {
+  margin-top: 20px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #111;
+  letter-spacing: -.2px;
+}
+.staircase-band-desc {
+  margin-top: 6px;
+  margin-bottom: 0;
+  font-size: .875rem;
+  color: #555;
+  line-height: 1.55;
+}
+.staircase-band-stages {
+  margin-top: 8px;
+  font-size: .8rem;
+}
+.overhead-explanation {
+  margin-top: 14px;
+  margin-bottom: 0;
+  font-size: .8rem;
+  color: #777;
+  line-height: 1.6;
+}
+
+/* ─────────────────────────────────────────────────
+   OPPORTUNITY MEDALS + MODAL  (v6)
+───────────────────────────────────────────────── */
+.opp-medal-card {
+  background: #fff;
+  border: 1px solid #e8e8e8;
+  border-radius: 10px;
+  padding: 16px 20px;
+  margin: 8px 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  cursor: pointer;
+  transition: background .12s, border-color .12s;
+}
+.opp-medal-card:hover { background: #fafafa; border-color: #d0d0d0; }
+.opp-medal-emoji { font-size: 1.6rem; flex-shrink: 0; line-height: 1; }
+.opp-medal-name { font-size: .95rem; font-weight: 600; color: #111; }
+.opp-medal-hint { font-size: .75rem; color: #bbb; margin-top: 3px; }
+.opp-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.4);
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.opp-modal {
+  background: #fff;
+  border-radius: 14px;
+  padding: 28px;
+  max-width: 520px;
+  width: 100%;
+  max-height: 82vh;
+  overflow-y: auto;
+  position: relative;
+  box-shadow: 0 20px 60px rgba(0,0,0,.18);
+}
+.opp-modal-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  background: none;
+  border: 1px solid #e8e8e8;
+  font-size: .8rem;
+  color: #999;
+  cursor: pointer;
+  padding: 4px 9px;
+  border-radius: 6px;
+  font-family: 'Inter', sans-serif;
+  transition: background .12s;
+}
+.opp-modal-close:hover { background: #f4f4f4; color: #111; border-color: #ccc; }
+.opp-modal-rank {
+  font-size: .72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .6px;
+  color: #999;
+  margin-bottom: 6px;
+}
+.opp-modal-title {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #111;
+  letter-spacing: -.3px;
+  margin-bottom: 22px;
+  padding-right: 36px;
+}
+.opp-modal-section { margin-bottom: 18px; }
+.opp-modal-section:last-child { margin-bottom: 0; }
+.opp-modal-label {
+  font-size: .72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  color: #bbb;
+  margin-bottom: 5px;
+}
+.opp-modal-text {
+  font-size: .875rem;
+  color: #444;
+  line-height: 1.6;
+}
+
+/* ═══════════════════════════════════════════════
+   COMPONENT: TRACKER PANEL  (v7)
+═══════════════════════════════════════════════ */
+#tracker-locked {
+  text-align: center;
+  padding: 100px 24px;
+}
+.tracker-panel-heading {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -.4px;
+  color: #111;
+  margin-bottom: 4px;
+}
+.tracker-panel-sub {
+  font-size: .875rem;
+  color: #999;
+  margin-bottom: 28px;
+}
+.tracker-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+.tracker-card {
+  background: #fff;
+  border: 1px solid #e8e8e8;
+  border-radius: 12px;
+  padding: 20px 18px;
+  cursor: pointer;
+  transition: box-shadow .15s, border-color .15s, transform .1s;
+  display: flex;
+  flex-direction: column;
+}
+.tracker-card:hover {
+  border-color: #ccc;
+  box-shadow: 0 4px 16px rgba(0,0,0,.07);
+  transform: translateY(-2px);
+}
+.tracker-card-rank {
+  font-size: .7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  color: #bbb;
+  margin-bottom: 8px;
+}
+.tracker-card-name {
+  font-size: .95rem;
+  font-weight: 700;
+  color: #111;
+  letter-spacing: -.2px;
+  line-height: 1.3;
+}
+.tracker-card-desc {
+  font-size: .75rem;
+  color: #aaa;
+  margin-top: 8px;
+  line-height: 1.45;
+  flex: 1;
+}
+.tracker-card-badge {
+  display: inline-block;
+  margin-top: 12px;
+  font-size: .68rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 20px;
+  background: #fef2f2;
+  color: #ef4444;
+  letter-spacing: .2px;
+  align-self: flex-start;
+}
+.tracker-subpage-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 24px;
+}
+.tracker-back-btn {
+  flex-shrink: 0;
+  margin-left: 16px;
+  font-size: .8rem;
+  font-weight: 500;
+  color: #666;
+  background: #fff;
+  border: 1px solid #e8e8e8;
+  border-radius: 7px;
+  padding: 7px 14px;
+  cursor: pointer;
+  font-family: 'Inter', sans-serif;
+  transition: background .12s;
+}
+.tracker-back-btn:hover { background: #f4f4f4; border-color: #ccc; color: #111; }
+.tracker-subpage-rank {
+  font-size: .72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .6px;
+  color: #bbb;
+  margin-bottom: 6px;
+}
+.tracker-subpage-name {
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: -.4px;
+  color: #111;
+}
+@media (max-width: 580px) {
+  .tracker-grid { grid-template-columns: 1fr 1fr; }
+}
+
+/* Cards generated by populateDashboard() */
+.result-block {
+  background: #fff;
+  border: 1px solid #e8e8e8;
+  border-radius: 10px;
+  padding: 20px;
+  margin: 12px 0;
+}
+
+/* Score number — engine: querySelector('#dash-content .score-display') */
+.score-display {
+  font-size: 3rem;
+  font-weight: 700;
+  letter-spacing: -1.5px;
+  line-height: 1;
+  color: #111;
+}
+
+/* Band label — engine: querySelector('#dash-content .band-display') */
+.band-display {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #555;
+}
+
+/* Tracker tasks — engine: buildDashboardTracker adds .done via toggleTask */
+.progress-task {
+  background: #fff;
+  border: 1px solid #e8e8e8;
+  border-radius: 10px;
+  padding: 16px;
+  margin: 10px 0;
+  transition: background .2s, border-color .2s;
+}
+.progress-task.done {
+  background: #f8f8f8;
+  border-color: #ebebeb;
+}
+.progress-task.done strong { color: #bbb; }
+
+/* Cluster scores table — engine builds #dash-cluster-tbody inside innerHTML */
+#dash-content table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .85rem;
+  margin: 12px 0;
+  background: #fff;
+  border: 1px solid #e8e8e8;
+  border-radius: 10px;
+  overflow: hidden;
+}
+#dash-content th,
+#dash-content td {
+  text-align: left;
+  padding: 9px 14px;
+  border-bottom: 1px solid #f0f0f0;
+}
+#dash-content tr:last-child td { border-bottom: none; }
+#dash-content th {
+  font-size: .7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  color: #aaa;
+  background: #fafafa;
+}
+
+/* Typography inside engine-generated dashboard content */
+#dash-content h1 {
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: -.5px;
+  margin-bottom: 4px;
+  color: #111;
+}
+#dash-content h2 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: -.2px;
+  color: #111;
+  margin-bottom: 4px;
+}
+#dash-content h3 {
+  font-size: .95rem;
+  font-weight: 600;
+  color: #111;
+  margin-bottom: 2px;
+}
+#dash-content p {
+  font-size: .875rem;
+  color: #555;
+  margin-bottom: 10px;
+}
+#dash-content strong { color: #111; }
+#dash-content hr {
+  border: none;
+  border-top: 1px solid #ebebeb;
+  margin: 24px 0;
+}
+
+/* Dashboard checkbox labels (engine-generated) */
+#dash-content label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: .875rem;
+  color: #555;
+  cursor: pointer;
+  border: none;
+  padding: 0;
+  background: none;
+  border-radius: 0;
+}
+#dash-content label:hover { background: none; border-color: transparent; }
+
+/* ════════════════════════════════════════════════
+   COMPONENT: DEV TOOLS
+   Engine reads: #dt-err-count, #dt-error-log, #dt-state,
+                 #dt-chart-wrap, #dt-chart-runs, #debug-chart,
+                 #debug-chart-summary
+   Engine classes: .dt-section, .dt-btn-row, .no-errors,
+                   .err-entry, .info-entry
+════════════════════════════════════════════════ */
+.devtools-heading {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -.4px;
+  margin-bottom: 20px;
+  color: #111;
+}
+
+/* .dt-section — engine doesn't touch, presentational */
+.dt-section {
+  background: #fff;
+  border: 1px solid #e8e8e8;
+  border-radius: 10px;
+  padding: 20px;
+  margin-bottom: 12px;
+}
+.dt-section h2 {
+  font-size: .95rem;
+  font-weight: 600;
+  color: #111;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+}
+
+/* .dt-btn-row — presentational */
+.dt-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.dt-btn-row button { margin: 0; }
+
+/* .no-errors — engine checks for .debug-ok (different class, see note below) */
+.no-errors {
+  color: #ccc;
+  font-style: italic;
+  font-size: .85rem;
+}
+
+/* .err-entry — engine creates divs with this class in debugLogError */
+.err-entry {
+  background: #fff5f5;
+  border-left: 3px solid #dc2626;
+  padding: 8px 10px;
+  margin: 5px 0;
+  border-radius: 4px;
+  font-family: monospace;
+  font-size: .75rem;
+  white-space: pre-wrap;
+  word-break: break-all;
+  color: #991b1b;
+}
+
+/* .info-entry — presentational */
+.info-entry {
+  background: #f0fdf4;
+  border-left: 3px solid #16a34a;
+  padding: 8px 10px;
+  margin: 5px 0;
+  border-radius: 4px;
+  font-family: monospace;
+  font-size: .75rem;
+  color: #166534;
+}
+
+#dt-state {
+  font-family: monospace;
+  font-size: .72rem;
+  background: #fafafa;
+  border: 1px solid #e8e8e8;
+  border-radius: 6px;
+  padding: 10px;
+  white-space: pre-wrap;
+  word-break: break-all;
+  max-height: 200px;
+  overflow-y: auto;
+  display: none;
+  margin-top: 8px;
+}
+
+#dt-chart-wrap { display: none; margin-top: 14px; }
+#dt-chart-wrap canvas { width: 100%; display: block; }
+
+#dt-chart-summary {
+  margin-top: 10px;
+  font-size: .8rem;
+  color: #555;
+  line-height: 1.9;
+}
+
+/* ════════════════════════════════════════════════
+   GLOBAL TYPOGRAPHY (fallback for engine-generated content)
+════════════════════════════════════════════════ */
+h1 { font-size: 1.6rem; font-weight: 700; letter-spacing: -.5px; margin-bottom: 8px; }
+h2 { font-size: 1.1rem; font-weight: 600; letter-spacing: -.2px; margin-bottom: 8px; }
+h3 { font-size: .95rem; font-weight: 600; margin-bottom: 4px; }
+p  { color: #555; margin-bottom: 12px; font-size: .875rem; }
+ul { color: #555; padding-left: 20px; margin-bottom: 16px; }
+ul li { margin-bottom: 5px; font-size: .875rem; }
+hr { border: none; border-top: 1px solid #ebebeb; margin: 24px 0; }
+
+/* ════════════════════════════════════════════════
+   RESPONSIVE
+════════════════════════════════════════════════ */
+@media (max-width: 580px) {
+  #app { padding: 72px 16px 60px; }
+  .navbar-brand-sub { display: none; }
+  .questionnaire-hero-title { font-size: 1.55rem; }
+  .score-display { font-size: 2.4rem; }
+}
+
+
+/* ════════════════════════════════════════════════
+   TRACKER TASK LIST  (v8)
+════════════════════════════════════════════════ */
+.task-progress-wrap   { margin-bottom: 28px; }
+.task-progress-track  { height: 4px; background: #f0f0f0; border-radius: 2px; overflow: hidden; margin-bottom: 8px; }
+.task-progress-fill   { height: 100%; background: #ef4444; border-radius: 2px; transition: width .35s ease; }
+.task-progress-label  { font-size: .75rem; color: #bbb; font-weight: 500; }
+.task-list            { margin-top: 4px; }
+.task-item            { border-bottom: 1px solid #f4f4f4; padding: 14px 0; }
+.task-item:first-child{ border-top: 1px solid #f4f4f4; }
+.task-item-label      { display:flex; align-items:flex-start; gap:12px; cursor:pointer;
+                        font-size:.875rem; color:#222; line-height:1.55;
+                        border:none!important; padding:0!important; background:none!important; }
+.task-item-label input[type="checkbox"] { flex-shrink:0; margin-top:4px; accent-color:#ef4444; width:15px; height:15px; }
+.task-item-label span { flex:1; transition:color .15s; }
+.task-item.done .task-item-label span { color:#bbb; text-decoration:line-through; }
+
+.tracker-card-progress-badge {
+  display:inline-block; margin-top:12px; font-size:.68rem; font-weight:600;
+  padding:2px 8px; border-radius:20px; background:#fef3f2;
+  color:#ef4444; letter-spacing:.2px;
+}
+.tracker-card-complete { display:inline-block; margin-top:12px; font-size:.68rem; font-weight:600;
+                          padding:2px 8px; border-radius:20px;
+                          background:#f0fdf4; color:#16a34a; letter-spacing:.2px; }
+.tracker-card.tracker-card-done { border-color:#d1fae5; background:#f9fffe; }
+
+/* ════════════════════════════════════════════════
+   PROCESS-POINT MILESTONES + TOAST  (v9)
+════════════════════════════════════════════════ */
+.task-item.milestone { background:#fafafa; border-radius:6px;
+                        padding:14px 10px; margin:0 -10px; }
+.task-pp-badge       { display:block; margin-top:5px; font-size:.7rem;
+                        font-weight:600; color:#ef4444; letter-spacing:.3px; }
+
+/* Toast notification */
+#pp-notification {
+  position:fixed; top:20px; right:-340px; width:300px;
+  background:#111; color:#fff; padding:14px 16px;
+  border-radius:10px; z-index:9999;
+  box-shadow:0 4px 24px rgba(0,0,0,.35);
+  transition:right .35s cubic-bezier(.34,1.56,.64,1);
+}
+#pp-notification.pp-notif-visible { right:20px; }
+.pp-notif-body    { display:flex; gap:10px; align-items:flex-start; margin-bottom:12px; }
+.pp-notif-emoji   { font-size:1.3rem; flex-shrink:0; line-height:1; }
+.pp-notif-text    { font-size:.8rem; line-height:1.5; color:#ddd; }
+.pp-notif-text strong { color:#fff; }
+.pp-notif-actions { display:flex; gap:8px; justify-content:flex-end; }
+.pp-notif-take-me {
+  background:#ef4444; color:#fff; border:none; border-radius:6px;
+  padding:5px 12px; font-size:.75rem; font-weight:600; cursor:pointer;
+}
+.pp-notif-dismiss {
+  background:transparent; color:#888; border:1px solid #333;
+  border-radius:6px; padding:5px 10px; font-size:.75rem; cursor:pointer;
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════
+     COMPONENT: NAVBAR
+     IDs: #navbar, #nav-questionnaire, #nav-devtools, #nav-dashboard
+     Engine reads .nav-btn, .nav-btn.active, .nav-btn.locked
+══════════════════════════════════════════════ -->
+<nav id="navbar">
+  <div class="navbar-brand">
+    Staircase Solution<span class="navbar-brand-sub"> / Clarity Consulting</span>
+  </div>
+  <button class="nav-btn active"
+          id="nav-questionnaire"
+          data-action="show-panel"
+          data-panel="questionnaire">Questionnaire</button>
+  <button class="nav-btn"
+          id="nav-devtools"
+          data-action="show-panel"
+          data-panel="devtools">Dev Tools</button>
+  <!-- Dashboard starts locked; engine calls unlockDashboard() to add onclick -->
+  <button class="nav-btn locked" id="nav-dashboard">Dashboard</button>
+  <!-- Tracker: locked until questionnaire complete -->
+  <button class="nav-btn locked" id="nav-tracker">Tracker</button>
+</nav>
+
+<!-- ══════════════════════════════════════════════
+     APP CONTAINER
+══════════════════════════════════════════════ -->
+<main id="app">
+
+  <!-- ══ PANEL: QUESTIONNAIRE ══ -->
+  <div id="panel-questionnaire" class="panel active">
+
+    <!-- Screen: Intro -->
+    <div id="screen-intro" class="screen active">
+      <span class="questionnaire-eyebrow">Automation diagnostic · 5–10 min</span>
+      <h1 class="questionnaire-hero-title">Staircase Solution</h1>
+      <p class="questionnaire-hero-sub">
+        Answer 7 questions and get a personalised automation roadmap — a readiness score, your maturity band, and your top 3 opportunities.
+      </p>
+
+      <ul class="questionnaire-deliverables">
+        <li>
+          <span class="questionnaire-deliverable-dot"></span>
+          An automation readiness score (0–100)
+        </li>
+        <li>
+          <span class="questionnaire-deliverable-dot"></span>
+          Your maturity band — Manual → Developing → Operational → Scalable
+        </li>
+        <li>
+          <span class="questionnaire-deliverable-dot"></span>
+          Top 3 automation opportunities ranked for your situation
+        </li>
+        <li>
+          <span class="questionnaire-deliverable-dot"></span>
+          A progress tracker that updates your score as you implement
+        </li>
+      </ul>
+
+      <button class="primary" data-action="go-to" data-screen="screen-q1">Start →</button>
+    </div>
+
+    <!-- Screen: Q1 — Time estimates -->
+    <div id="screen-q1" class="screen">
+      <div class="q-counter">Question 1 of 7 <span style="font-weight:400;color:#aaa;">· Part 1 of 2</span></div>
+      <h2 class="questionnaire-question-title">Time estimates</h2>
+      <p class="questionnaire-question-hint">
+        Roughly how many minutes do each of these take you per week? Estimates are fine.
+      </p>
+      <!-- Engine populates this via buildScrollers(); UI layer keeps fields 1–4 here -->
+      <div id="q1-scrollers"></div>
+      <div id="q1-error" class="error" role="alert"></div>
+      <div class="nav-buttons">
+        <button data-action="go-to" data-screen="screen-intro">← Back</button>
+        <button class="primary" data-action="go-to" data-screen="screen-q1b">Next →</button>
+      </div>
+    </div>
+
+    <!-- Screen: Q1b — Time estimates part 2 (v11) -->
+    <div id="screen-q1b" class="screen">
+      <div class="q-counter">Question 1 of 7 <span style="font-weight:400;color:#aaa;">· Part 2 of 2</span></div>
+      <h2 class="questionnaire-question-title">Time estimates (continued)</h2>
+      <p class="questionnaire-question-hint">
+        A few more activities — same approach, estimates are fine.
+      </p>
+      <!-- UI layer moves fields 5–8 from #q1-scrollers into here -->
+      <div id="q1b-scrollers"></div>
+      <div class="nav-buttons">
+        <button data-action="go-to" data-screen="screen-q1">← Back</button>
+        <button class="primary" data-action="submit-q1">Next →</button>
+      </div>
+    </div>
+
+    <!-- Screen: Q2 — Client volume -->
+    <div id="screen-q2" class="screen">
+      <div class="q-counter">Question 2 of 7</div>
+      <h2 class="questionnaire-question-title">Client volume</h2>
+      <p class="questionnaire-question-hint">
+        On average, how many clients are you actively working with or onboarding per month?
+      </p>
+      <!-- Engine reads #q2x value in submitQ2() -->
+      <input class="questionnaire-number-input"
+             type="number"
+             id="q2x"
+             min="0"
+             placeholder="e.g. 5"/>
+      <div id="q2-error" class="error" role="alert"></div>
+      <div class="nav-buttons">
+        <button data-action="go-to" data-screen="screen-q1b">← Back</button>
+        <button class="primary" data-action="submit-q2">Next →</button>
+      </div>
+    </div>
+
+    <!-- Screen: Q3 — Project management method -->
+    <div id="screen-q3" class="screen">
+      <div class="q-counter">Question 3 of 7</div>
+      <h2 class="questionnaire-question-title">Project management method</h2>
+      <p class="questionnaire-question-hint">
+        How does your team currently track project work and responsibilities?
+      </p>
+      <!-- Engine reads input[name="q3"]:checked in submitQ3() -->
+      <label class="radio-opt"><input type="radio" name="q3" value="A"/> Verbal communication and mental tracking only</label>
+      <label class="radio-opt"><input type="radio" name="q3" value="B"/> Informal messaging apps (e.g. WhatsApp, iMessage)</label>
+      <label class="radio-opt"><input type="radio" name="q3" value="C"/> Shared spreadsheets (Excel or Google Sheets)</label>
+      <label class="radio-opt"><input type="radio" name="q3" value="D"/> Email threads</label>
+      <label class="radio-opt"><input type="radio" name="q3" value="E"/> A mix of tools with no centralised system</label>
+      <label class="radio-opt"><input type="radio" name="q3" value="F"/> A basic system exists but is not applied consistently</label>
+      <div id="q3-error" class="error" role="alert"></div>
+      <div class="nav-buttons">
+        <button data-action="go-to" data-screen="screen-q2">← Back</button>
+        <button class="primary" data-action="submit-q3">Next →</button>
+      </div>
+    </div>
+
+    <!-- Screen: Q4 — Pain ranking -->
+    <div id="screen-q4" class="screen">
+      <div class="q-counter">Question 4 of 7</div>
+      <h2 class="questionnaire-question-title">Pain ranking</h2>
+      <p class="questionnaire-question-hint">
+        Click each item in order — most frustrating first. Click to assign the next rank number.
+      </p>
+      <!-- Engine reads #rank-list li, data-id, .rank-num, .ranked -->
+      <ul class="rank-list" id="rank-list">
+        <li data-id="proposals"   data-action="assign-rank"><span class="rank-num"></span>Writing proposals and sending contracts</li>
+        <li data-id="invoicing"   data-action="assign-rank"><span class="rank-num"></span>Invoicing and chasing payments</li>
+        <li data-id="onboarding"  data-action="assign-rank"><span class="rank-num"></span>Client onboarding and kick-off process</li>
+        <li data-id="projects"    data-action="assign-rank"><span class="rank-num"></span>Knowing where projects stand and who owns what</li>
+        <li data-id="internal"    data-action="assign-rank"><span class="rank-num"></span>Internal team communication and coordination</li>
+        <li data-id="leads"       data-action="assign-rank"><span class="rank-num"></span>Tracking and following up on leads</li>
+        <li data-id="pastclients" data-action="assign-rank"><span class="rank-num"></span>Staying in touch with past clients</li>
+      </ul>
+      <button data-action="reset-ranking" style="margin-top:6px">Reset</button>
+      <div id="q4-error" class="error" role="alert"></div>
+      <div class="nav-buttons">
+        <button data-action="go-to" data-screen="screen-q3">← Back</button>
+        <button class="primary" data-action="submit-q4">Next →</button>
+      </div>
+    </div>
+
+    <!-- Screen: Q5 — Tool comfort -->
+    <div id="screen-q5" class="screen">
+      <div class="q-counter">Question 5 of 7</div>
+      <h2 class="questionnaire-question-title">Tool comfort</h2>
+      <p class="questionnaire-question-hint">
+        How comfortable are you adopting new software tools?
+      </p>
+      <label class="radio-opt"><input type="radio" name="q5" value="A"/> Not comfortable — I need things very simple and guided</label>
+      <label class="radio-opt"><input type="radio" name="q5" value="B"/> Somewhat comfortable — I can figure things out with some guidance</label>
+      <label class="radio-opt"><input type="radio" name="q5" value="C"/> Comfortable — I adopt new tools regularly</label>
+      <label class="radio-opt"><input type="radio" name="q5" value="D"/> Very comfortable — I enjoy building systems and connecting tools</label>
+      <div id="q5-error" class="error" role="alert"></div>
+      <div class="nav-buttons">
+        <button data-action="go-to" data-screen="screen-q4">← Back</button>
+        <button class="primary" data-action="submit-q5">Next →</button>
+      </div>
+    </div>
+
+    <!-- Screen: Q6 — Urgency preference -->
+    <div id="screen-q6" class="screen">
+      <div class="q-counter">Question 6 of 7</div>
+      <h2 class="questionnaire-question-title">Urgency preference</h2>
+      <p class="questionnaire-question-hint">
+        When you think about fixing these problems, what matters most?
+      </p>
+      <label class="radio-opt"><input type="radio" name="q6" value="A"/> Feel relief as fast as possible — quick wins first</label>
+      <label class="radio-opt"><input type="radio" name="q6" value="B"/> The biggest single improvement, even if it takes longer</label>
+      <label class="radio-opt"><input type="radio" name="q6" value="C"/> Build it properly from the ground up, even if results come later</label>
+      <label class="radio-opt"><input type="radio" name="q6" value="D"/> Not sure yet — show me the options</label>
+      <div id="q6-error" class="error" role="alert"></div>
+      <div class="nav-buttons">
+        <button data-action="go-to" data-screen="screen-q5">← Back</button>
+        <button class="primary" data-action="submit-q6">Next →</button>
+      </div>
+    </div>
+
+    <!-- Screen: Q7 — Operational fear -->
+    <div id="screen-q7" class="screen">
+      <div class="q-counter">Question 7 of 7</div>
+      <h2 class="questionnaire-question-title">Operational fear</h2>
+      <p class="questionnaire-question-hint">
+        What is your biggest operational fear as you think about scaling?
+      </p>
+      <label class="radio-opt"><input type="radio" name="q7" value="A"/> I will drop the ball on client delivery as volume increases</label>
+      <label class="radio-opt"><input type="radio" name="q7" value="B"/> Admin will overwhelm me before I can hire</label>
+      <label class="radio-opt"><input type="radio" name="q7" value="C"/> The team will not have what they need to do their work</label>
+      <label class="radio-opt"><input type="radio" name="q7" value="D"/> I will lose the personal touch with clients</label>
+      <label class="radio-opt"><input type="radio" name="q7" value="E"/> I have no visibility over what is happening day to day</label>
+      <div id="q7-error" class="error" role="alert"></div>
+      <div class="nav-buttons">
+        <button data-action="go-to" data-screen="screen-q6">← Back</button>
+        <button class="primary" data-action="submit-q7">See my results →</button>
+      </div>
+    </div>
+
+  </div><!-- /panel-questionnaire -->
+
+
+  <!-- ══ PANEL: DASHBOARD ══ -->
+  <div id="panel-dashboard" class="panel">
+
+    <!-- Locked state — shown until questionnaire is complete -->
+    <div id="dash-locked">
+      <span class="dashboard-locked-icon">🔒</span>
+      <p class="dashboard-locked-heading">Dashboard locked</p>
+      <p class="dashboard-locked-hint">Complete the questionnaire to unlock your results.</p>
+      <button data-action="show-panel" data-panel="questionnaire">Go to Questionnaire</button>
+    </div>
+
+    <!-- Engine calls populateDashboard() which fills this via innerHTML -->
+    <div id="dash-content" style="display:none"></div>
+
+  </div><!-- /panel-dashboard -->
+
+
+  <!-- ══ PANEL: TRACKER ══ -->
+  <div id="panel-tracker" class="panel">
+
+    <!-- Locked until questionnaire complete -->
+    <div id="tracker-locked">
+      <span class="dashboard-locked-icon">🔒</span>
+      <p class="dashboard-locked-heading">Tracker locked</p>
+      <p class="dashboard-locked-hint">Complete the questionnaire to unlock your automation pathways.</p>
+      <button data-action="show-panel" data-panel="questionnaire">Go to Questionnaire</button>
+    </div>
+
+    <!-- Unlocked: grid + subpage -->
+    <div id="tracker-content" style="display:none">
+      <div id="tracker-grid-view"></div>
+      <div id="tracker-subpage-view" style="display:none"></div>
+    </div>
+
+  </div><!-- /panel-tracker -->
+
+
+  <!-- ══ PANEL: DEV TOOLS ══ -->
+  <div id="panel-devtools" class="panel">
+
+    <h1 class="devtools-heading">Dev Tools</h1>
+
+    <!-- Error console -->
+    <div class="dt-section">
+      <h2>
+        Error console
+        <span id="dt-err-count" style="font-size:.72rem;font-weight:500;color:#dc2626;margin-left:8px"></span>
+      </h2>
+      <div id="dt-error-log">
+        <span class="no-errors">No errors yet.</span>
+      </div>
+    </div>
+
+    <!-- Screen jump -->
+    <div class="dt-section">
+      <h2>Screen jump</h2>
+      <p style="font-size:.82rem;color:#aaa;margin-bottom:12px">
+        Navigate directly to any screen without validation.
+      </p>
+      <div class="dt-btn-row">
+        <button data-action="go-to" data-screen="screen-intro">Intro</button>
+        <button data-action="go-to" data-screen="screen-q1">Q1</button>
+        <button data-action="go-to" data-screen="screen-q2">Q2</button>
+        <button data-action="go-to" data-screen="screen-q3">Q3</button>
+        <button data-action="go-to" data-screen="screen-q4">Q4</button>
+        <button data-action="go-to" data-screen="screen-q5">Q5</button>
+        <button data-action="go-to" data-screen="screen-q6">Q6</button>
+        <button data-action="go-to" data-screen="screen-q7">Q7</button>
+      </div>
+    </div>
+
+    <!-- Random test runner -->
+    <div class="dt-section">
+      <h2>Random test runner</h2>
+      <p style="font-size:.82rem;color:#aaa;margin-bottom:12px">
+        Fill all inputs randomly and compute results.
+      </p>
+      <div class="dt-btn-row">
+        <button class="primary" data-action="debug-fill-run">⚡ Fill all + run</button>
+        <button data-action="debug-batch-60" style="border-color:#ca8a04;color:#854d0e">📊 Run 60×</button>
+        <button data-action="toggle-state-dump">State dump</button>
+      </div>
+      <div id="dt-state"></div>
+      <div id="dt-chart-wrap">
+        <div style="font-weight:600;font-size:.875rem;margin-bottom:6px">
+          Rank frequency — <span id="dt-chart-runs">60</span> random runs
+        </div>
+        <div style="font-size:.75rem;color:#aaa;margin-bottom:10px">
+          🥇 rank 1 &nbsp; 🥈 rank 2 &nbsp; 🥉 rank 3
+        </div>
+        <canvas id="debug-chart" height="160"></canvas>
+        <div id="debug-chart-summary"></div>
+      </div>
+    </div>
+
+    <!-- Cluster Rankings — moved from dashboard (v7) -->
+    <div class="dt-section" id="dt-cluster-section" style="display:none">
+      <h2>Cluster Rankings</h2>
+      <table style="width:100%;border-collapse:collapse;font-size:.82rem;margin-top:6px;background:#fff;border:1px solid #e8e8e8;border-radius:8px;overflow:hidden;">
+        <thead>
+          <tr>
+            <th style="text-align:left;padding:7px 12px;color:#aaa;font-weight:600;font-size:.7rem;text-transform:uppercase;letter-spacing:.5px;background:#fafafa;border-bottom:1px solid #f0f0f0;">Rank</th>
+            <th style="text-align:left;padding:7px 12px;color:#aaa;font-weight:600;font-size:.7rem;text-transform:uppercase;letter-spacing:.5px;background:#fafafa;border-bottom:1px solid #f0f0f0;">Cluster</th>
+            <th style="text-align:left;padding:7px 12px;color:#aaa;font-weight:600;font-size:.7rem;text-transform:uppercase;letter-spacing:.5px;background:#fafafa;border-bottom:1px solid #f0f0f0;">AOS</th>
+          </tr>
+        </thead>
+        <tbody id="dt-cluster-tbody"></tbody>
+      </table>
+    </div>
+
+  </div><!-- /panel-devtools -->
+
+</main><!-- /app -->
+
+
+<!-- Engine's updateTrackerScore() writes to these.
+     They are not visible but must exist to avoid silent failures. -->
+<span id="tracker-score" hidden aria-hidden="true"></span>
+<span id="tracker-band"  hidden aria-hidden="true"></span>
+
+
+<!-- ══════════════════════════════════════════════
+     ENGINE SCRIPT — DO NOT MODIFY
+     This block is the scoring engine. Zero UI logic lives here.
+══════════════════════════════════════════════ -->
+<script>
+
+// ---------------------------------------------
+// STATE
+// ---------------------------------------------
+const answers = {
+  q1: { a:0, b:0, c:0, d:0, e:0, f:0, g:0, h:0 },
+  q2x: 0,
+  q3: '',
+  q4ranking: {}, // pain item id -> rank number (1=worst)
+  q5: '',
+  q6: '',
+  q7: ''
+};
+
+// Current readiness score (starts at 7.14 -- Calendly counts as implemented)
+let implementedSteps = 1; // k=1 (Calendly)
+const TOTAL_STEPS = 14;
+const STEP_WEIGHT = 100 / TOTAL_STEPS; // ~ 7.14
+
+// Track which tracker tasks are done
+const trackerState = { task0: false, task1: false, task2: false };
+
+// ---------------------------------------------
+// NAVIGATION
+// ---------------------------------------------
+// Switch top-level panels
+function showPanel(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  const navBtn = document.getElementById('nav-' + name);
+  if (navBtn && !navBtn.classList.contains('locked')) navBtn.classList.add('active');
+  window.scrollTo(0, 0);
+  // If switching to questionnaire, make sure current screen is visible
+  if (name === 'questionnaire') {
+    // already handled by screen active state
+  }
+}
+
+// Switch screens within the questionnaire panel
+function goTo(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  // Make sure questionnaire panel is active
+  showPanel('questionnaire');
+  window.scrollTo(0, 0);
+}
+
+// Unlock the dashboard nav button
+function unlockDashboard() {
+  const btn = document.getElementById('nav-dashboard');
+  btn.classList.remove('locked');
+  btn.onclick = function() { showPanel('dashboard'); };
+}
+
+// ---------------------------------------------
+// DRUM SCROLLER ENGINE
+// ---------------------------------------------
+
+// Steps: 0, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180
+const SCROLLER_STEPS = [0, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180];
+
+const Q1_FIELDS = [
+  { id: 'a', label: 'Logging and tracking new leads',              unit: 'min / week' },
+  { id: 'b', label: 'Chasing proposals not yet responded to',      unit: 'min / week' },
+  { id: 'c', label: 'Chasing contracts not yet signed',            unit: 'min / week' },
+  { id: 'd', label: 'Status check-ins and project updates',        unit: 'min / week' },
+  { id: 'e', label: 'Context-switching, finding old messages',     unit: 'min / week' },
+  { id: 'f', label: 'Answering "where are we on this?" questions', unit: 'min / week' },
+  { id: 'g', label: 'Chasing late payments',                       unit: 'min / week' },
+  { id: 'h', label: 'Post-project follow-up with past clients',    unit: 'min / client' },
+];
+
+// scrollerIndex[fieldId] = current index into SCROLLER_STEPS
+const scrollerIndex = {};
+Q1_FIELDS.forEach(f => { scrollerIndex[f.id] = 3; }); // default: 15 min
+
+function buildScrollers() {
+  const container = document.getElementById('q1-scrollers');
+  container.innerHTML = '';
+  Q1_FIELDS.forEach(f => {
+    container.innerHTML += `
+      <div class="scroller-row">
+        <div class="scroller-label">
+          ${f.label}
+          <span>${f.unit}</span>
+        </div>
+        <div class="scroller-widget">
+          <button class="scroller-btn" onclick="scrollUp('${f.id}')">^</button>
+          <div class="scroller-viewport">
+            <div class="scroller-track" id="track-${f.id}"></div>
+          </div>
+          <button class="scroller-btn" onclick="scrollDown('${f.id}')">v</button>
+        </div>
+      </div>
+    `;
+  });
+  // Render all tracks
+  Q1_FIELDS.forEach(f => renderTrack(f.id));
+}
+
+function renderTrack(id) {
+  const track = document.getElementById('track-' + id);
+  const idx = scrollerIndex[id];
+  // Show current item centered, with one above and one below
+  const items = [];
+  for (let offset = -1; offset <= 1; offset++) {
+    const i = idx + offset;
+    const val = (i < 0 || i >= SCROLLER_STEPS.length) ? '' : SCROLLER_STEPS[i];
+    items.push(`<div class="scroller-item" style="${offset === 0 ? 'color:#000;' : 'opacity:0.25;'}">${val === '' ? '' : val}</div>`);
+  }
+  track.innerHTML = items.join('');
+  // Offset so middle item is centred in the 48px viewport
+  // Each item is 48px, show items -1 0 +1 -> shift up by 48px to show item 0
+  track.style.transform = 'translateY(-48px)';
+}
+
+function scrollUp(id) {
+  if (scrollerIndex[id] > 0) {
+    scrollerIndex[id]--;
+    renderTrack(id);
+  }
+}
+
+function scrollDown(id) {
+  if (scrollerIndex[id] < SCROLLER_STEPS.length - 1) {
+    scrollerIndex[id]++;
+    renderTrack(id);
+  }
+}
+
+// Build scrollers when page loads
+document.addEventListener('DOMContentLoaded', buildScrollers);
+
+// ---------------------------------------------
+// Q1 SUBMIT
+// ---------------------------------------------
+function submitQ1() {
+  Q1_FIELDS.forEach(f => {
+    answers.q1[f.id] = SCROLLER_STEPS[scrollerIndex[f.id]];
+  });
+  document.getElementById('q1-error').textContent = '';
+  goTo('screen-q2');
+}
+
+// ---------------------------------------------
+// Q2 SUBMIT
+// ---------------------------------------------
+function submitQ2() {
+  const val = document.getElementById('q2x').value;
+  if (val === '') {
+    document.getElementById('q2-error').textContent = 'Please enter a number.';
+    return;
+  }
+  answers.q2x = parseFloat(val) || 0;
+  document.getElementById('q2-error').textContent = '';
+  goTo('screen-q3');
+}
+
+// ---------------------------------------------
+// Q3 SUBMIT
+// ---------------------------------------------
+function submitQ3() {
+  const selected = document.querySelector('input[name="q3"]:checked');
+  if (!selected) {
+    document.getElementById('q3-error').textContent = 'Please select an option.';
+    return;
+  }
+  answers.q3 = selected.value;
+  document.getElementById('q3-error').textContent = '';
+  goTo('screen-q4');
+}
+
+// ---------------------------------------------
+// Q4: CLICK-TO-RANK
+// ---------------------------------------------
+let currentRank = 1;
+
+function assignRank(el) {
+  const id = el.dataset.id;
+  // If already ranked, do nothing (must reset to change)
+  if (el.classList.contains('ranked')) return;
+  answers.q4ranking[id] = currentRank;
+  el.querySelector('.rank-num').textContent = currentRank + '.';
+  el.classList.add('ranked');
+  currentRank++;
+}
+
+function resetRanking() {
+  currentRank = 1;
+  answers.q4ranking = {};
+  document.querySelectorAll('#rank-list li').forEach(li => {
+    li.classList.remove('ranked');
+    li.querySelector('.rank-num').textContent = '';
+  });
+}
+
+function submitQ4() {
+  if (Object.keys(answers.q4ranking).length < 7) {
+    document.getElementById('q4-error').textContent = 'Please rank all 7 items.';
+    return;
+  }
+  document.getElementById('q4-error').textContent = '';
+  goTo('screen-q5');
+}
+
+// ---------------------------------------------
+// Q5 SUBMIT
+// ---------------------------------------------
+function submitQ5() {
+  const selected = document.querySelector('input[name="q5"]:checked');
+  if (!selected) {
+    document.getElementById('q5-error').textContent = 'Please select an option.';
+    return;
+  }
+  answers.q5 = selected.value;
+  document.getElementById('q5-error').textContent = '';
+  goTo('screen-q6');
+}
+
+// ---------------------------------------------
+// Q6 SUBMIT
+// ---------------------------------------------
+function submitQ6() {
+  const selected = document.querySelector('input[name="q6"]:checked');
+  if (!selected) {
+    document.getElementById('q6-error').textContent = 'Please select an option.';
+    return;
+  }
+  answers.q6 = selected.value;
+  document.getElementById('q6-error').textContent = '';
+  goTo('screen-q7');
+}
+
+// ---------------------------------------------
+// Q7 SUBMIT -> CALCULATE
+// ---------------------------------------------
+function submitQ7() {
+  const selected = document.querySelector('input[name="q7"]:checked');
+  if (!selected) {
+    document.getElementById('q7-error').textContent = 'Please select an option.';
+    return;
+  }
+  answers.q7 = selected.value;
+  document.getElementById('q7-error').textContent = '';
+  calculate();
+  unlockDashboard();
+  populateDashboard();
+  showPanel('dashboard');
+}
+
+// ---------------------------------------------
+// CLUSTER DEFINITIONS
+// (midpoint time estimates from manual)
+// ---------------------------------------------
+
+/*
+  Confirmed per-client midpoints (minutes):
+    1.2 Proposal from scratch: 52.5 min
+    2.1 Contract manual: 27.5 min
+    2.3 Onboarding email + scheduling: 22.5 min
+    2.4 Kick-off briefing prep: 37.5 min
+    2.5 Project setup + team briefing: 25 min
+    4.1 Final invoice: 22.5 min
+
+  Variable weekly vars feed in from Q1 (a-h).
+
+  Cluster definitions -- process points fixed, time components:
+  (see manual sections 4 and 7.2)
+
+  Cluster primary pain mapping (Q4 item -> cluster):
+    proposals -> PandaDoc
+    invoicing -> Xero+Stripe
+    onboarding -> TypeformCalendly
+    projects -> ClickUp
+    internal -> Slack
+    leads -> HubSpot
+    pastclients -> HubSpot (shared with leads)
+
+  Pain weight primary cluster:
+    PandaDoc -> "proposals"
+    Xero+Stripe -> "invoicing"
+    TypeformCalendly -> "onboarding"
+    ClickUp -> "projects"
+    Slack -> "internal"
+    HubSpot -> "leads"
+*/
+
+const CLUSTERS = [
+  {
+    id: 'clickup',
+    name: 'ClickUp',
+    toolCount: 1,
+    primaryPainItem: 'projects',
+    // Time: 25 min/client (2.5 midpoint) + vars d and f per week
+    // Process points: 2.5, 3.1, 3.3 (+4.1 shared -- not counted here, counted in Xero)
+    // Confirmed per-client: 2.5 (project setup midpoint 25min) + 3.1/3.3 tracked internally (no confirmed figure, 0)
+    confirmedPerClient: 25, // point 2.5 only (4.1 shared -> given to Xero)
+    weeklyVars: ['d', 'f'],
+    description: 'Project management (ClickUp)',
+    what: 'Set up ClickUp as your central project management system.',
+    why: 'Right now you have no single source of truth for who owns what. Projects are tracked in your head, via WhatsApp, or not at all. This means you spend time answering "where are we on this?" questions and context-switching between apps -- time you estimated at ' + '{{df}}' + ' minutes per week.',
+    firstStep: 'Sign up for ClickUp free, create one project for your current active client, and move your existing task list into it this week.'
+  },
+  {
+    id: 'pandadoc',
+    name: 'PandaDoc',
+    toolCount: 1,
+    primaryPainItem: 'proposals',
+    // Points: 1.2, 2.1, 1.3 shared
+    // Confirmed per-client: 1.2 (52.5) + 2.1 (27.5) = 80 min
+    confirmedPerClient: 80,
+    weeklyVars: ['b'],
+    description: 'Proposals & contracts (PandaDoc)',
+    what: 'Replace Word-based proposals and contracts with PandaDoc templates.',
+    why: 'You currently build every proposal from scratch in Word -- that\'s roughly 52 minutes per client before you even get to the contract. With PandaDoc you send a polished proposal in under 5 minutes, get notified when it\'s opened, and trigger automatic follow-ups if it goes unread.',
+    firstStep: 'Sign up for PandaDoc, recreate your last proposal as a reusable template, and send the next one from there instead of Word.'
+  },
+  {
+    id: 'xero_stripe',
+    name: 'Xero + Stripe',
+    toolCount: 2,
+    primaryPainItem: 'invoicing',
+    // Points: 2.2, 2.3, 4.1, 4.2
+    // Confirmed per-client: 4.1 (22.5) + 2.3 (22.5) = 45 min
+    confirmedPerClient: 45,
+    weeklyVars: ['c', 'g'],
+    description: 'Invoicing & payments (Xero + Stripe)',
+    what: 'Replace Word invoices with Xero, and collect payments via Stripe.',
+    why: 'You create invoices manually in Word and chase payments by hand via WhatsApp and Gmail. Xero auto-sends the final invoice when a project closes, and sends automated overdue reminders at 7, 14, and 30 days -- removing the awkward manual chasing entirely.',
+    firstStep: 'Sign up for Xero, migrate your current open invoices, and connect Stripe so your next client can pay by card from the invoice link.'
+  },
+  {
+    id: 'slack',
+    name: 'Slack',
+    toolCount: 1,
+    primaryPainItem: 'internal',
+    // Points: 3.2
+    confirmedPerClient: 0,
+    weeklyVars: ['e'],
+    description: 'Internal communications (Slack)',
+    what: 'Move all internal team communication to Slack, organised by project channel.',
+    why: 'Your team currently communicates across WhatsApp and Gmail with no threading. Context lives in multiple apps, which means you spend time hunting for information and context-switching. Slack channels per project give every conversation a home.',
+    firstStep: 'Create a Slack workspace, set up one channel per active project, and ask your team to move all project discussion there from today.'
+  },
+  {
+    id: 'hubspot',
+    name: 'HubSpot',
+    toolCount: 1,
+    primaryPainItem: 'leads',
+    // Points: 1.1, 1.3 shared, 4.3
+    confirmedPerClient: 0,
+    weeklyVars: ['a', 'b'], // b shared -- counted in PandaDoc, attributed here too for HubSpot's lead-tracking role
+    // h is per client: post-project follow-up
+    perClientVarH: true,
+    description: 'CRM & lead tracking (HubSpot)',
+    what: 'Implement HubSpot as your CRM to capture leads from Gmail automatically and set up a 30-day post-project follow-up sequence.',
+    why: 'You currently have no CRM. Leads arrive in your inbox or live in memory. You chase proposals manually and have no system for re-engaging past clients. HubSpot auto-captures every lead from Gmail, tracks proposal opens, and sends a check-in + referral ask 30 days after a project closes.',
+    firstStep: 'Sign up for HubSpot free, connect your Gmail, and import your last 10 contacts so you have a baseline CRM in place before the next lead arrives.'
+  },
+  {
+    id: 'typeform_calendly',
+    name: 'Typeform + Calendly',
+    toolCount: 2,
+    primaryPainItem: 'onboarding',
+    // Points: 2.4, 2.5 shared
+    // Confirmed per-client: 2.4 (37.5) + 2.5 shared (partial, 0 attributed -- ClickUp takes it)
+    confirmedPerClient: 37.5,
+    weeklyVars: [],
+    description: 'Client intake & onboarding (Typeform + Calendly)',
+    what: 'Connect Typeform and Calendly so every booked kick-off automatically sends an intake questionnaire.',
+    why: 'You already use Calendly for scheduling but it\'s disconnected from everything else. Adding Typeform means every new client automatically receives a briefing questionnaire after booking -- so you arrive at kick-off with structured responses rather than starting from scratch.',
+    firstStep: 'Create a Typeform intake questionnaire (5?7 questions about the client\'s goals and context), then set up a Zapier automation to send it automatically when a Calendly booking is confirmed.'
+  }
+];
+
+// ---------------------------------------------
+// SCORING ENGINE
+// ---------------------------------------------
+
+function getPainWeight(clusterPrimaryItem) {
+  const rank = answers.q4ranking[clusterPrimaryItem];
+  if (rank === 1) return 3.0;
+  if (rank === 2) return 2.0;
+  if (rank === 3) return 1.5;
+  if (rank === 4) return 1.2;
+  return 1.0; // ranks 5-7
+}
+
+function getUrgencyModifier(cluster) {
+  const q6 = answers.q6;
+  const processCount = cluster.toolCount; // using toolCount as proxy for process count
+  if (q6 === 'A') {
+    // Quick wins: favour low-step clusters
+    return 1 + (1 / processCount);
+  }
+  if (q6 === 'B') return 1.0;
+  if (q6 === 'C') {
+    // Build properly: favour foundation clusters (HubSpot, ClickUp)
+    if (cluster.id === 'hubspot' || cluster.id === 'clickup') return 1.3;
+    return 1.0;
+  }
+  return 1.0; // D -- not sure
+}
+
+function getComplexityPenalty(cluster) {
+  const toolCount = cluster.toolCount;
+  const comfort = answers.q5;
+  if (toolCount === 1) return 1.0;
+  if (toolCount === 2) {
+    if (comfort === 'A') return 1.5;
+    if (comfort === 'B') return 1.2;
+    return 1.0;
+  }
+  // 3+ tools
+  if (comfort === 'A') return 2.5;
+  if (comfort === 'B') return 1.8;
+  if (comfort === 'C') return 1.2;
+  return 1.0;
+}
+
+function getTimeScore(cluster) {
+  const x = answers.q2x;
+  const q1 = answers.q1;
+
+  // Confirmed per-client component
+  let confirmed = cluster.confirmedPerClient * x;
+
+  // Weekly variable component (4 for monthly)
+  let weekly = 0;
+  cluster.weeklyVars.forEach(v => {
+    weekly += (q1[v] || 0) * 4;
+  });
+
+  // Per-client variable h (HubSpot only)
+  let perClientVar = 0;
+  if (cluster.perClientVarH) {
+    perClientVar = (q1['h'] || 0) * x;
+  }
+
+  return confirmed + weekly + perClientVar;
+}
+
+function computeAOS(cluster) {
+  const Tc = getTimeScore(cluster);
+  const Pc = getPainWeight(cluster.primaryPainItem);
+  const Uc = getUrgencyModifier(cluster);
+  const Xc = getComplexityPenalty(cluster);
+  return (Tc * Pc * Uc) / Xc;
+}
+
+function getBandInfo(score) {
+  if (score <= 25) return { band: 'Manual', desc: 'Almost everything is done by hand. You are losing significant time to repetitive admin tasks that could be automated. The good news: the gains from here are large.' };
+  if (score <= 50) return { band: 'Developing', desc: 'You have made a start on automation but most of your workflow is still manual. A few targeted tool adoptions will unlock significant time savings.' };
+  if (score <= 75) return { band: 'Operational', desc: 'A solid portion of your operations is systematised. Focus now on closing the remaining gaps and connecting your tools so they work as a single system.' };
+  return { band: 'Scalable', desc: 'Your operations are highly automated. You have the infrastructure to take on more clients without a proportional increase in admin overhead.' };
+}
+
+// ---------------------------------------------
+// MAIN CALCULATE FUNCTION
+// ---------------------------------------------
+
+let top3Clusters = [];
+
+function calculate() {
+  // Pure computation only -- no DOM writes.
+  // All rendering is handled by populateDashboard().
+
+  // Rank clusters by AOS
+  const scored = CLUSTERS.map(c => ({
+    cluster: c,
+    aos: computeAOS(c)
+  }));
+  scored.sort((a, b) => b.aos - a.aos);
+
+  // Pain floor rule: if primary pain item ranked 1 or 2, cluster cannot fall below 3rd
+  const painFloorClusters = CLUSTERS.filter(c => {
+    const rank = answers.q4ranking[c.primaryPainItem];
+    return rank === 1 || rank === 2;
+  });
+  painFloorClusters.forEach(c => {
+    const idx = scored.findIndex(s => s.cluster.id === c.id);
+    if (idx > 2) {
+      const [item] = scored.splice(idx, 1);
+      scored.splice(2, 0, item);
+    }
+  });
+
+  top3Clusters = scored.slice(0, 3).map(s => s.cluster);
+
+  // Store full scored list for the transparency table in dashboard
+  window._lastScored = scored;
+}
+
+// ---------------------------------------------
+// PROGRESS TRACKER
+// ---------------------------------------------
+
+// buildTracker() removed -- tracker now lives in dashboard
+
+function toggleTask(i, checked, fromDashboard) {
+  const key = 'task' + i;
+  const wasChecked = trackerState[key];
+  trackerState[key] = checked;
+
+  if (checked && !wasChecked) implementedSteps++;
+  if (!checked && wasChecked) implementedSteps--;
+
+  updateTrackerScore();
+  updateDashboardScore();
+
+  // Sync both tracker and dashboard task styling
+  ['tracker-task-' + i, 'dash-task-' + i].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      if (checked) el.classList.add('done');
+      else el.classList.remove('done');
+      // Sync the checkbox in the other view
+      const cb = el.querySelector('input[type="checkbox"]');
+      if (cb) cb.checked = checked;
+    }
+  });
+}
+
+function updateTrackerScore() {
+  const score = Math.round(implementedSteps * STEP_WEIGHT * 10) / 10;
+  const bandInfo = getBandInfo(score);
+  document.getElementById('tracker-score').textContent = score + ' / 100';
+  document.getElementById('tracker-band').textContent = 'Band: ' + bandInfo.band;
+}
+
+// ---------------------------------------------
+// DASHBOARD
+// ---------------------------------------------
+
+function populateDashboard() {
+  const score = Math.round(implementedSteps * (100/14) * 10) / 10;
+  const bandInfo = getBandInfo(score);
+  const x = answers.q2x;
+  const q1 = answers.q1;
+
+  // Monthly overhead
+  const confirmedMonthly = (52.5 + 27.5 + 22.5 + 37.5 + 25 + 22.5) * x;
+  const weeklyVarsMonthly = (q1.a + q1.b + q1.c + q1.d + q1.e + q1.f + q1.g) * 4;
+  const perClientVarMonthly = q1.h * x;
+  const totalMins = Math.round(confirmedMonthly + weeklyVarsMonthly + perClientVarMonthly);
+  const totalHrs = Math.round(totalMins / 60 * 10) / 10;
+
+  // Build top 3 HTML
+  const oppsHtml = top3Clusters.map((c, i) => {
+    const whyText = c.why.replace('{{df}}', Math.round((q1.d + q1.f) * 4) + '');
+    return `<div class="result-block">
+      <div style="font-size:0.75rem;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:#888;margin-bottom:6px;">Opportunity ${i+1}</div>
+      <h3>${c.name}</h3>
+      <p style="margin-top:8px;"><strong>What:</strong> ${c.what}</p>
+      <p><strong>Why it matters:</strong> ${whyText}</p>
+      <p style="margin-bottom:0"><strong>First step:</strong> ${c.firstStep}</p>
+    </div>`;
+  }).join('');
+
+  document.getElementById('dash-content').innerHTML = `
+    <h1>Your Results</h1>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:20px 0;">
+      <div class="result-block" style="text-align:center;">
+        <div style="font-size:0.75rem;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:#888;margin-bottom:4px;">Readiness Score</div>
+        <div class="score-display">${score}</div>
+        <div style="color:#888;font-size:0.8rem;">out of 100</div>
+      </div>
+      <div class="result-block" style="text-align:center;">
+        <div style="font-size:0.75rem;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:#888;margin-bottom:4px;">Maturity Band</div>
+        <div class="band-display">${bandInfo.band}</div>
+        <div style="color:#888;font-size:0.8rem;">Manual -> Developing -> Operational -> Scalable</div>
+      </div>
+    </div>
+    <div class="result-block">
+      <div style="font-size:0.75rem;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:#888;margin-bottom:6px;">What this means</div>
+      <p style="margin:0;">${bandInfo.desc}</p>
+    </div>
+    <div class="result-block">
+      <div style="font-size:0.75rem;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:#888;margin-bottom:6px;">Estimated Monthly Admin Overhead</div>
+      <p style="margin:0;font-size:1.1rem;font-weight:600;">${totalHrs} hours <span style="font-weight:400;color:#888;">(${totalMins} min)</span></p>
+      <p style="margin-top:6px;margin-bottom:0;font-size:0.85rem;color:#666;">This is the time automation could recover each month.</p>
+    </div>
+    <h2 style="margin-top:28px;">Top 3 Automation Opportunities</h2>
+    ${oppsHtml}
+    <h2 style="margin-top:28px;">Progress Tracker</h2>
+    <p style="color:#666;font-size:0.875rem;">Mark each step complete as you implement it. Your score updates automatically.</p>
+    <div id="dash-tracker-tasks"></div>
+    <h2 style="margin-top:28px">All cluster scores</h2>
+    <table><thead><tr><th>Cluster</th><th>AOS</th><th>Rank</th></tr></thead><tbody id="dash-cluster-tbody"></tbody></table>
+    <hr/>
+    <button onclick="showPanel('questionnaire'); goTo('screen-intro'); retake();">Retake diagnostic</button>
+  `;
+
+  document.getElementById('dash-locked').style.display = 'none';
+  document.getElementById('dash-content').style.display = 'block';
+
+  // Build tracker inside dashboard
+  buildDashboardTracker();
+
+  // Populate cluster scores table
+  const scored = window._lastScored || [];
+  const tbody = document.getElementById('dash-cluster-tbody');
+  if (tbody) {
+    tbody.innerHTML = '';
+    scored.forEach((s, i) => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = '<td>' + s.cluster.name + '</td><td>' + Math.round(s.aos) + '</td><td>' + (i+1) + '</td>';
+      tbody.appendChild(tr);
+    });
+  }
+}
+
+function buildDashboardTracker() {
+  const tasksDiv = document.getElementById('dash-tracker-tasks');
+  if (!tasksDiv) return;
+  tasksDiv.innerHTML = '';
+  top3Clusters.forEach((c, i) => {
+    const key = 'task' + i;
+    const done = trackerState[key];
+    tasksDiv.innerHTML += `
+      <div class="progress-task ${done ? 'done' : ''}" id="dash-task-${i}">
+        <strong>${i+1}. ${c.name}</strong><br/>
+        <span style="font-size:0.875rem;color:#555;">${c.firstStep}</span><br/><br/>
+        <label style="border:none;padding:0;display:inline-flex;">
+          <input type="checkbox" onchange="toggleTask(${i}, this.checked, true)" ${done ? 'checked' : ''} />
+          <span style="margin-left:8px;font-size:0.875rem;">Mark as implemented</span>
+        </label>
+      </div>
+    `;
+  });
+  updateDashboardScore();
+}
+
+function updateDashboardScore() {
+  const score = Math.round(implementedSteps * (100/14) * 10) / 10;
+  const bandInfo = getBandInfo(score);
+  // Update score cards if they exist
+  const scoreEl = document.querySelector('#dash-content .score-display');
+  const bandEl  = document.querySelector('#dash-content .band-display');
+  if (scoreEl) scoreEl.textContent = score;
+  if (bandEl)  bandEl.textContent  = bandInfo.band;
+}
+
+// ---------------------------------------------
+// RETAKE
+// ---------------------------------------------
+
+function retake() {
+  // Reset state
+  Object.assign(answers.q1, { a:0,b:0,c:0,d:0,e:0,f:0,g:0,h:0 });
+  answers.q2x = 0;
+  answers.q3 = '';
+  answers.q4ranking = {};
+  answers.q5 = '';
+  answers.q6 = '';
+  answers.q7 = '';
+  implementedSteps = 1;
+  trackerState.task0 = false;
+  trackerState.task1 = false;
+  trackerState.task2 = false;
+  top3Clusters = [];
+
+  // Reset Q1 scrollers
+  Q1_FIELDS.forEach(f => { scrollerIndex[f.id] = 3; }); // back to 15 min default
+  Q1_FIELDS.forEach(f => renderTrack(f.id));
+  // Reset radios
+  ['q3','q5','q6','q7'].forEach(name => {
+    document.querySelectorAll(`input[name="${name}"]`).forEach(r => r.checked = false);
+  });
+  // Reset Q2
+  document.getElementById('q2x').value = '';
+  // Reset ranking
+  resetRanking();
+
+  // Reset dashboard
+  const dashContent = document.getElementById('dash-content');
+  const dashLocked  = document.getElementById('dash-locked');
+  if (dashContent) dashContent.style.display = 'none';
+  if (dashLocked)  dashLocked.style.display  = 'block';
+  // Re-lock dashboard nav
+  const navDash = document.getElementById('nav-dashboard');
+  if (navDash) { navDash.classList.add('locked'); navDash.classList.remove('active'); }
+
+  showPanel('questionnaire');
+  goTo('screen-intro');
+}
+
+// ---------------------------------------------
+// DEBUG TOOLS
+// ---------------------------------------------
+
+let debugErrorCount = 0;
+
+// Global error catcher -- catches uncaught JS errors
+window.onerror = function(message, source, lineno, colno, error) {
+  debugLogError({
+    type: 'JS Error',
+    message: message,
+    location: source ? (source.split('/').pop() + ':' + lineno + ':' + colno) : 'unknown',
+    stack: error ? error.stack : ''
+  });
+  return false; // don't suppress default console output
+};
+
+// Catch unhandled promise rejections
+window.addEventListener('unhandledrejection', function(e) {
+  debugLogError({
+    type: 'Unhandled Promise',
+    message: e.reason ? (e.reason.message || String(e.reason)) : 'Unknown rejection',
+    location: '',
+    stack: e.reason && e.reason.stack ? e.reason.stack : ''
+  });
+});
+
+function debugLogError(err) {
+  debugErrorCount++;
+  const badge = document.getElementById('dt-err-count');
+  if (badge) badge.textContent = debugErrorCount + ' error' + (debugErrorCount !== 1 ? 's' : '');
+
+  const log = document.getElementById('dt-error-log');
+  if (!log) return;
+  // Remove "no errors" placeholder
+  const placeholder = log.querySelector('.debug-ok');
+  if (placeholder) placeholder.remove();
+
+  const entry = document.createElement('div');
+  entry.className = 'debug-err-entry';
+  entry.innerHTML =
+    '<span class="err-type">' + err.type + '</span>: ' + escapeHtml(err.message) +
+    (err.location ? '\n<span class="err-loc">at ' + escapeHtml(err.location) + '</span>' : '') +
+    (err.stack ? '\n<span class="err-loc" style="opacity:0.7">' + escapeHtml(err.stack.split('\n').slice(0,3).join('\n')) + '</span>' : '');
+  log.prepend(entry);
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// legacy toggleDebugBar removed
+
+// Jump to any screen directly -- no validation, no state required
+function debugJump(screenId) {
+  goTo(screenId);
+  // If jumping to Q1, make sure scrollers are rendered
+  if (screenId === 'screen-q1') {
+    try { buildScrollers(); } catch(e) {}
+  }
+}
+
+// Random helpers
+function randItem(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function randInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+function shuffled(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// Fill all answers with random values and jump to results
+function debugFillAndRun() {
+  try {
+    // Q1 -- random scroller index for each field
+    Q1_FIELDS.forEach(f => {
+      scrollerIndex[f.id] = randInt(0, SCROLLER_STEPS.length - 1);
+    });
+    submitQ1();
+
+    // Q2 -- random client volume 112
+    answers.q2x = randInt(1, 12);
+
+    // Q3 -- random option AF
+    answers.q3 = randItem(['A','B','C','D','E','F']);
+
+    // Q4 -- random shuffle of all 7 pain items
+    const painItems = ['proposals','invoicing','onboarding','projects','internal','leads','pastclients'];
+    const ranked = shuffled(painItems);
+    answers.q4ranking = {};
+    ranked.forEach((item, i) => { answers.q4ranking[item] = i + 1; });
+
+    // Q5 -- random comfort AD
+    answers.q5 = randItem(['A','B','C','D']);
+
+    // Q6 -- random urgency AD
+    answers.q6 = randItem(['A','B','C','D']);
+
+    // Q7 -- random fear AE
+    answers.q7 = randItem(['A','B','C','D','E']);
+
+    calculate();
+    unlockDashboard();
+    populateDashboard();
+    showPanel('dashboard');
+
+    // Log what was generated so you can reproduce a specific run
+    debugLogInfo(
+      '? Random run -- ' +
+      'clients:' + answers.q2x +
+      ' | Q3:' + answers.q3 +
+      ' | Q4:#1=' + ranked[0] +
+      ' | Q5:' + answers.q5 +
+      ' | Q6:' + answers.q6 +
+      ' | top3:' + top3Clusters.map(c => c.name).join(', ')
+    );
+  } catch(e) {
+    debugLogError({ type: 'Bypass Error', message: e.message, location: '', stack: e.stack });
+  }
+}
+
+function debugLogInfo(msg) {
+  const log = document.getElementById('dt-error-log');
+  if (!log) return;
+  const placeholder = log.querySelector('.debug-ok');
+  if (placeholder) placeholder.remove();
+  const entry = document.createElement('div');
+  entry.style.cssText = 'background:#f0fff4;border-left:3px solid #22c55e;padding:8px 10px;margin:6px 0;border-radius:4px;color:#166534;font-family:monospace;font-size:0.78rem;';
+  entry.textContent = msg;
+  log.prepend(entry);
+}
+
+function toggleStateDump() {
+  const el = document.getElementById('dt-state');
+  if (!el) return;
+  if (el.style.display === 'none') {
+    el.style.display = 'block';
+    el.textContent = JSON.stringify({ answers, implementedSteps, trackerState, scrollerIndex }, null, 2);
+  } else {
+    el.style.display = 'none';
+  }
+}
+
+// ---------------------------------------------
+// BATCH RUNNER + CHART
+// ---------------------------------------------
+
+function debugRunBatch(n) {
+  const CLUSTER_IDS = ['clickup','pandadoc','xero_stripe','slack','hubspot','typeform_calendly'];
+  const CLUSTER_LABELS = {
+    clickup: 'ClickUp',
+    pandadoc: 'PandaDoc',
+    xero_stripe: 'Xero+Stripe',
+    slack: 'Slack',
+    hubspot: 'HubSpot',
+    typeform_calendly: 'Typeform+Cal'
+  };
+
+  // freq[clusterId][rank 0-2] = count
+  const freq = {};
+  CLUSTER_IDS.forEach(id => { freq[id] = [0, 0, 0]; });
+
+  for (let i = 0; i < n; i++) {
+    try {
+      // Random Q1
+      Q1_FIELDS.forEach(f => { scrollerIndex[f.id] = randInt(0, SCROLLER_STEPS.length - 1); });
+      submitQ1();
+      answers.q2x = randInt(1, 12);
+      answers.q3 = randItem(['A','B','C','D','E','F']);
+      const painItems = ['proposals','invoicing','onboarding','projects','internal','leads','pastclients'];
+      const ranked = shuffled(painItems);
+      answers.q4ranking = {};
+      ranked.forEach((item, idx) => { answers.q4ranking[item] = idx + 1; });
+      answers.q5 = randItem(['A','B','C','D']);
+      answers.q6 = randItem(['A','B','C','D']);
+      answers.q7 = randItem(['A','B','C','D','E']);
+
+      calculate(); // runs scoring engine, sets top3Clusters
+
+      top3Clusters.forEach((c, rankIdx) => {
+        if (freq[c.id]) freq[c.id][rankIdx]++;
+      });
+    } catch(e) {
+      debugLogError({ type: 'Batch run ' + i, message: e.message, location: '', stack: e.stack });
+    }
+  }
+
+  // Build results
+  const results = CLUSTER_IDS.map(id => ({
+    id,
+    label: CLUSTER_LABELS[id],
+    rank1: freq[id][0],
+    rank2: freq[id][1],
+    rank3: freq[id][2],
+    total: freq[id][0] + freq[id][1] + freq[id][2]
+  }));
+  results.sort((a, b) => b.total - a.total);
+
+  drawBatchChart(results, n);
+
+  document.getElementById('dt-chart-runs').textContent = n;
+  document.getElementById('dt-chart-wrap').style.display = 'block';
+  // Switch to devtools panel so chart is visible
+  showPanel('devtools');
+
+  // -- Statistical analysis --
+  const stats = computeVarietyStats(results, n);
+
+  // Summary rows
+  const summaryRows = results.map(r => {
+    const pct = ((r.total / (n * 3)) * 100).toFixed(1);
+    return r.label + ': ' +
+      r.total + '? in top 3 (' + pct + '%) -- ' +
+      '?' + r.rank1 + ' &nbsp;?' + r.rank2 + ' &nbsp;?' + r.rank3;
+  }).join('<br>');
+
+  const verdictColor = stats.verdict === 'GOOD' ? '#44ff44' : stats.verdict === 'MARGINAL' ? '#ffcc44' : '#ff4444';
+
+  document.getElementById('debug-chart-summary').innerHTML =
+    // Stat badges
+    '<div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:10px;padding:8px;background:#111;border-radius:4px;">' +
+      '<span style="color:#ffcc44;">n = ' + n + '</span>' +
+      '<span style="color:#aaa;">?? = <strong style="color:#fff">' + stats.chi2.toFixed(2) + '</strong> (expected ?' + stats.chi2Threshold.toFixed(2) + ' for uniform)</span>' +
+      '<span style="color:#aaa;">entropy = <strong style="color:#fff">' + stats.entropy.toFixed(3) + '</strong> / ' + stats.maxEntropy.toFixed(3) + ' max</span>' +
+      '<span style="color:#aaa;">dominance = <strong style="color:#fff">' + stats.dominancePct.toFixed(1) + '%</strong> (top cluster share)</span>' +
+      '<span style="padding:2px 8px;border-radius:3px;background:' + verdictColor + ';color:#000;font-weight:bold;">' + stats.verdict + '</span>' +
+      '<span style="color:#666;font-size:0.9em;">' + stats.note + '</span>' +
+    '</div>' +
+    summaryRows;
+
+  debugLogInfo(
+    '? Batch n=' + n +
+    ' | ??=' + stats.chi2.toFixed(2) +
+    ' | entropy=' + stats.entropy.toFixed(3) +
+    ' | dominance=' + stats.dominancePct.toFixed(1) + '%' +
+    ' | verdict=' + stats.verdict +
+    ' | top: ' + results[0].label
+  );
+}
+
+// -- Variety statistics --
+function computeVarietyStats(results, n) {
+  const k = results.length; // 6 clusters
+  // Each run picks 3 clusters -> total "slots" = n * 3
+  const totalSlots = n * 3;
+  const expected = totalSlots / k; // uniform expectation per cluster
+
+  // Chi-square goodness-of-fit against uniform distribution
+  // H0: each cluster appears equally often in top 3
+  let chi2 = 0;
+  results.forEach(r => {
+    const diff = r.total - expected;
+    chi2 += (diff * diff) / expected;
+  });
+  // Critical value at p=0.05, df=k-1=5 -> 11.07
+  const chi2Threshold = 11.07;
+
+  // Shannon entropy over top-3 appearances
+  // Max entropy = log2(k) when all clusters appear equally
+  let entropy = 0;
+  const maxEntropy = Math.log2(k);
+  results.forEach(r => {
+    if (r.total > 0) {
+      const p = r.total / totalSlots;
+      entropy -= p * Math.log2(p);
+    }
+  });
+  const entropyRatio = entropy / maxEntropy; // 1.0 = perfectly uniform
+
+  // Dominance: top cluster's share of total slots
+  const dominancePct = (results[0].total / totalSlots) * 100;
+
+  // Verdict
+  // GOOD: chi2 not significant AND entropy ratio > 0.85 AND dominance < 35%
+  // MARGINAL: chi2 borderline OR entropy 0.75-0.85 OR dominance 35-45%
+  // SKEWED: chi2 significant OR entropy < 0.75 OR dominance > 45%
+  let verdict, note;
+  if (chi2 > chi2Threshold || entropyRatio < 0.75 || dominancePct > 45) {
+    verdict = 'SKEWED';
+    note = chi2 > chi2Threshold
+      ? 'Distribution significantly non-uniform (?? test, p<0.05) -- algorithm may be over-weighting certain clusters'
+      : dominancePct > 45
+        ? 'One cluster dominates -- pain floor rule or AOS weights may be too strong'
+        : 'Low entropy -- outputs cluster in narrow range';
+  } else if (chi2 > chi2Threshold * 0.7 || entropyRatio < 0.85 || dominancePct > 35) {
+    verdict = 'MARGINAL';
+    note = 'Some concentration present but within acceptable range -- monitor at higher n';
+  } else {
+    verdict = 'GOOD';
+    note = 'Distribution is sufficiently uniform -- algorithm responds well to varied inputs';
+  }
+
+  return { chi2, chi2Threshold, entropy, maxEntropy, entropyRatio, dominancePct, verdict, note };
+}
+
+function drawBatchChart(results, n) {
+  const canvas = document.getElementById('debug-chart');
+  const ctx = canvas.getContext('2d');
+
+  // Size canvas to its CSS width
+  canvas.width = canvas.offsetWidth || 580;
+  canvas.height = 160;
+
+  const W = canvas.width;
+  const H = canvas.height;
+  const paddingLeft = 90;
+  const paddingRight = 16;
+  const paddingTop = 10;
+  const paddingBottom = 20;
+  const chartW = W - paddingLeft - paddingRight;
+  const chartH = H - paddingTop - paddingBottom;
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#0d0d0d';
+  ctx.fillRect(0, 0, W, H);
+
+  const barCount = results.length;
+  const barGap = 4;
+  const barH = (chartH / barCount) - barGap;
+  const maxVal = n; // max possible is n (appeared in top 3 every run)
+
+  const COLORS = ['#ffcc44', '#88aaff', '#44ffaa']; // rank1, rank2, rank3
+
+  results.forEach((r, i) => {
+    const y = paddingTop + i * (barH + barGap);
+
+    // Label
+    ctx.fillStyle = '#aaa';
+    ctx.font = '11px monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText(r.label, paddingLeft - 6, y + barH / 2 + 4);
+
+    // Stacked bars: rank1, rank2, rank3
+    let xOffset = 0;
+    [r.rank1, r.rank2, r.rank3].forEach((val, rankIdx) => {
+      if (val === 0) return;
+      const barW = (val / maxVal) * chartW;
+      ctx.fillStyle = COLORS[rankIdx];
+      ctx.fillRect(paddingLeft + xOffset, y, barW, barH);
+      // Value label inside bar if wide enough
+      if (barW > 18) {
+        ctx.fillStyle = '#000';
+        ctx.font = 'bold 10px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(val, paddingLeft + xOffset + barW / 2, y + barH / 2 + 4);
+      }
+      xOffset += barW;
+    });
+
+    // Total label after bar
+    ctx.fillStyle = '#666';
+    ctx.font = '10px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText(r.total + '?', paddingLeft + xOffset + 4, y + barH / 2 + 4);
+  });
+
+  // X-axis label
+  ctx.fillStyle = '#444';
+  ctx.font = '10px monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText('? appearances in top 3 (out of ' + n + ' runs)', paddingLeft, H - 4);
+
+  // Legend
+  const legendY = paddingTop;
+  ['Rank 1','Rank 2','Rank 3'].forEach((label, i) => {
+    const lx = paddingLeft + i * 80;
+    ctx.fillStyle = COLORS[i];
+    ctx.fillRect(lx, legendY, 10, 10);
+    ctx.fillStyle = '#888';
+    ctx.font = '10px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText(label, lx + 13, legendY + 9);
+  });
+}
+
+</script>
+
+
+<!-- ══════════════════════════════════════════════
+     UI LAYER - Event delegation + Dashboard visuals
+     v3: buildStaircaseSVG(), renderStaircaseVisual()
+     v4: staircase card consolidates band name + description
+     Monkey-patches populateDashboard and updateDashboardScore.
+══════════════════════════════════════════════ -->
+<script>
+(function () {
+  'use strict';
+
+  // ── v11: extend scroller range to 0–100 in 5-min steps ────────────────
+  SCROLLER_STEPS.splice(0, SCROLLER_STEPS.length,
+    0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100);
+
+  // -------------------------------------------------
+  // EVENT DELEGATION
+  // -------------------------------------------------
+  document.addEventListener('click', function (e) {
+    const target = e.target.closest('[data-action]');
+    if (!target) return;
+    const action = target.dataset.action;
+    switch (action) {
+      case 'show-panel':  showPanel(target.dataset.panel);  break;
+      case 'go-to':
+        goTo(target.dataset.screen);
+        if (target.dataset.screen === 'screen-q1b') splitQ1Scrollers();
+        break;
+      case 'submit-q1':   submitQ1();  break;
+      case 'submit-q2':   submitQ2();  break;
+      case 'submit-q3':   submitQ3();  break;
+      case 'submit-q4':   submitQ4();  break;
+      case 'submit-q5':   submitQ5();  break;
+      case 'submit-q6':   submitQ6();  break;
+      case 'submit-q7':   submitQ7();  break;
+      case 'assign-rank':
+        assignRank(target.closest('li[data-action="assign-rank"]') || target);
+        break;
+      case 'reset-ranking':     resetRanking();    break;
+      case 'debug-fill-run':    debugFillAndRun(); break;
+      case 'debug-batch-60':    debugRunBatch(60); break;
+      case 'toggle-state-dump': toggleStateDump(); break;
+      case 'tracker-open':
+        openTrackerSubpage(parseInt(target.dataset.clusterIdx, 10));
+        break;
+      case 'tracker-back':
+        closeTrackerSubpage();
+        break;
+    }
+  });
+
+  // -------------------------------------------------
+  // STAIRCASE VISUAL
+  //
+  // 14-step SVG staircase used as the readiness score display.
+  //   Steps 1 to implementedSteps  -> red (#ef4444)
+  //   Steps beyond                 -> light gray (#e8e8e8)
+  //   Stick figure stands on step implementedSteps
+  // -------------------------------------------------
+
+  function buildStaircaseSVG(currentStep) {
+    var treadW  = 34;
+    var riserH  = 16;
+    var padL    = 6;
+    var padTop  = 62;
+    var padBot  = 28;
+    var svgW    = padL + 14 * treadW + 6;
+    var baseY   = padTop + 14 * riserH;
+    var svgH    = baseY + padBot;
+
+    var colDone   = '#ef4444';
+    var colFuture = '#e8e8e8';
+    var m = '';
+
+    // Steps
+    for (var i = 1; i <= 14; i++) {
+      var x    = padL + (i - 1) * treadW;
+      var topY = padTop + (14 - i) * riserH;
+      var blkH = baseY - topY;
+      var fill = (i <= currentStep) ? colDone : colFuture;
+      m += '<rect x="' + x + '" y="' + topY + '" width="' + treadW + '" height="' + blkH + '" fill="' + fill + '" stroke="#fff" stroke-width="1.5"/>';
+      var numFill = (i <= currentStep) ? 'rgba(255,255,255,.85)' : '#c8c8c8';
+      var tx = x + treadW / 2;
+      var ty = topY + riserH * 0.72;
+      m += '<text x="' + tx + '" y="' + ty + '" text-anchor="middle" font-size="7.5" font-family="Inter,system-ui,sans-serif" font-weight="700" fill="' + numFill + '">' + i + '</text>';
+    }
+
+    // Stick figure
+    var px       = padL + (currentStep - 1) * treadW + treadW / 2;
+    var feetY    = padTop + (14 - currentStep) * riserH;
+    var waistY   = feetY  - 12;
+    var torsoTop = waistY - 10;
+    var headCY   = torsoTop - 6 - 1;
+    var armY     = torsoTop + 5;
+
+    m += '<circle cx="' + px + '" cy="' + headCY + '" r="6" fill="#111"/>';
+    m += '<line x1="' + px + '" y1="' + (headCY + 6) + '" x2="' + px + '" y2="' + waistY + '" stroke="#111" stroke-width="2.5" stroke-linecap="round"/>';
+    m += '<line x1="' + (px - 8) + '" y1="' + armY + '" x2="' + (px + 8) + '" y2="' + armY + '" stroke="#111" stroke-width="2" stroke-linecap="round"/>';
+    m += '<line x1="' + px + '" y1="' + waistY + '" x2="' + (px - 6) + '" y2="' + feetY + '" stroke="#111" stroke-width="2" stroke-linecap="round"/>';
+    m += '<line x1="' + px + '" y1="' + waistY + '" x2="' + (px + 6) + '" y2="' + feetY + '" stroke="#111" stroke-width="2" stroke-linecap="round"/>';
+
+    // Score label
+    var score = Math.round(currentStep * (100 / 14) * 10) / 10;
+    m += '<text x="' + (svgW / 2) + '" y="' + (svgH - 8) + '" text-anchor="middle" font-size="10" font-family="Inter,system-ui,sans-serif" fill="#bbb">Score ' + score + ' / 100 · Step ' + currentStep + ' of 14</text>';
+
+    return '<svg viewBox="0 0 ' + svgW + ' ' + svgH + '" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block;" role="img" aria-label="Staircase showing readiness at step ' + currentStep + ' of 14">' + m + '</svg>';
+  }
+
+
+  // -------------------------------------------------
+  // BAND PROGRESSION  (v5)
+  // -------------------------------------------------
+  function buildBandProgression(currentBand) {
+    var bands = ['Manual', 'Developing', 'Operational', 'Scalable'];
+    return bands.map(function (b) {
+      var active = (b === currentBand);
+      return '<span style="color:' + (active ? '#111' : '#ccc') + ';font-weight:' + (active ? '600' : '400') + ';">' + b + '</span>';
+    }).join('<span style="color:#ddd;padding:0 6px;">→</span>');
+  }
+
+  // -------------------------------------------------
+  // OVERHEAD SCALING CHART  (v5)
+  // -------------------------------------------------
+  function buildOverheadChartSVG(n, q1) {
+    var perClientMins = 190 + (q1.h || 0);
+    var weeklyFixed   = ((q1.a||0)+(q1.b||0)+(q1.c||0)+(q1.d||0)+(q1.e||0)+(q1.f||0)+(q1.g||0)) * 4;
+
+    function hrsAt(clients) {
+      return Math.round((perClientMins * clients + weeklyFixed) / 60 * 10) / 10;
+    }
+
+    var clients = [n, 2*n, 3*n, 4*n];
+    var hrs     = clients.map(hrsAt);
+
+    var svgW = 488, svgH = 200;
+    var padL = 52, padR = 16, padTop = 20, padBot = 46;
+    var chartW = svgW - padL - padR;
+    var chartH = svgH - padTop - padBot;
+    var baseY  = padTop + chartH;
+
+    var raw = hrs[3] * 1.25;
+    var maxHrs;
+    if (raw <= 4)        maxHrs = Math.ceil(raw);
+    else if (raw <= 20)  maxHrs = Math.ceil(raw / 2) * 2;
+    else if (raw <= 100) maxHrs = Math.ceil(raw / 5) * 5;
+    else                 maxHrs = Math.ceil(raw / 20) * 20;
+    if (maxHrs < 2)      maxHrs = 2;
+
+    function yPx(h) { return padTop + chartH - (h / maxHrs * chartH); }
+
+    var xPts = [0, 1, 2, 3].map(function (i) { return padL + i * (chartW / 3); });
+    var yPts = hrs.map(yPx);
+
+    var m = '';
+
+    // Grid lines + y-axis labels
+    var gridCount = 4;
+    for (var g = 1; g <= gridCount; g++) {
+      var gv = maxHrs * g / gridCount;
+      var gy = yPx(gv);
+      m += '<line x1="' + padL + '" y1="' + gy + '" x2="' + (padL + chartW) + '" y2="' + gy + '" stroke="#f0f0f0" stroke-width="1"/>';
+      var yLabel = (gv >= 10) ? Math.round(gv) : (Math.round(gv * 10) / 10);
+      m += '<text x="' + (padL - 6) + '" y="' + (gy + 4) + '" text-anchor="end" font-size="9.5" font-family="Inter,system-ui,sans-serif" fill="#bbb">' + yLabel + 'h</text>';
+    }
+
+    // Baseline + y=0 label
+    m += '<line x1="' + padL + '" y1="' + baseY + '" x2="' + (padL + chartW) + '" y2="' + baseY + '" stroke="#e8e8e8" stroke-width="1"/>';
+    m += '<text x="' + (padL - 6) + '" y="' + (baseY + 4) + '" text-anchor="end" font-size="9.5" font-family="Inter,system-ui,sans-serif" fill="#bbb">0</text>';
+
+    // Y-axis spine
+    m += '<line x1="' + padL + '" y1="' + padTop + '" x2="' + padL + '" y2="' + baseY + '" stroke="#e8e8e8" stroke-width="1"/>';
+
+    // Area fill
+    var ap = 'M ' + xPts[0] + ',' + yPts[0];
+    for (var i = 1; i < 4; i++) ap += ' L ' + xPts[i] + ',' + yPts[i];
+    ap += ' L ' + xPts[3] + ',' + baseY + ' L ' + xPts[0] + ',' + baseY + ' Z';
+    m += '<path d="' + ap + '" fill="rgba(239,68,68,0.07)"/>';
+
+    // Line
+    var lp = 'M ' + xPts[0] + ',' + yPts[0];
+    for (var i = 1; i < 4; i++) lp += ' L ' + xPts[i] + ',' + yPts[i];
+    m += '<path d="' + lp + '" fill="none" stroke="#ef4444" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+
+    // Points + labels
+    for (var i = 0; i < 4; i++) {
+      var cx = xPts[i], cy = yPts[i];
+      var isFirst = (i === 0);
+      m += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (isFirst ? 5 : 4) + '" fill="' + (isFirst ? '#ef4444' : '#fff') + '" stroke="#ef4444" stroke-width="2"/>';
+      m += '<text x="' + cx + '" y="' + (cy - 10) + '" text-anchor="middle" font-size="9.5" font-family="Inter,system-ui,sans-serif" font-weight="600" fill="#444">' + hrs[i] + 'h</text>';
+      m += '<text x="' + cx + '" y="' + (baseY + 20) + '" text-anchor="middle" font-size="10" font-family="Inter,system-ui,sans-serif" font-weight="600" fill="#666">' + clients[i] + '</text>';
+    }
+
+    // Y-axis rotated label
+    var axY = padTop + chartH / 2;
+    m += '<text x="11" y="' + axY + '" text-anchor="middle" font-size="9" font-family="Inter,system-ui,sans-serif" fill="#bbb" transform="rotate(-90,11,' + axY + ')">hrs / month</text>';
+
+    return '<svg viewBox="0 0 ' + svgW + ' ' + svgH + '" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block;">' + m + '</svg>';
+  }
+
+  function renderOverheadChart() {
+    var dc = document.getElementById('dash-content');
+    if (!dc || dc.style.display === 'none') return;
+
+    // Remove any existing card (retake scenario)
+    var existing = document.getElementById('overhead-chart-card');
+    if (existing) existing.remove();
+
+    // Hide engine's built-in overhead card
+    dc.querySelectorAll('.result-block').forEach(function (block) {
+      var lbl = block.querySelector('div');
+      if (lbl && lbl.textContent.trim() === 'Estimated Monthly Admin Overhead') {
+        block.style.display = 'none';
+      }
+    });
+
+    var n  = answers.q2x;
+    var q1 = answers.q1;
+
+    var perClientMins = 190 + (q1.h || 0);
+    var weeklyFixed   = ((q1.a||0)+(q1.b||0)+(q1.c||0)+(q1.d||0)+(q1.e||0)+(q1.f||0)+(q1.g||0)) * 4;
+    var hrsAtN        = Math.round((perClientMins * n       + weeklyFixed) / 60 * 10) / 10;
+    var hrsAt4n       = Math.round((perClientMins * (4 * n) + weeklyFixed) / 60 * 10) / 10;
+    var perClientHrs  = Math.round(perClientMins / 60 * 10) / 10;
+
+    var explanation =
+      'At ' + n + ' client' + (n === 1 ? '' : 's') + ' per month, you have <strong>' + hrsAtN + ' hrs</strong> of admin time that could be automated away. ' +
+      'Grow to ' + (4 * n) + ' clients without changing your processes and that rises to <strong>' + hrsAt4n + ' hrs</strong> — time that scales with headcount, not ambition. ' +
+      'Each new client adds ~<strong>' + perClientHrs + ' hrs</strong> of recoverable admin.';
+
+    var card = document.createElement('div');
+    card.id        = 'overhead-chart-card';
+    card.className = 'result-block';
+    card.innerHTML =
+      '<div class="staircase-label">Time Saving Potential</div>' +
+      buildOverheadChartSVG(n, q1) +
+      '<p class="overhead-explanation">' + explanation + '</p>';
+
+    var staircaseCard = document.getElementById('staircase-visual');
+    if (staircaseCard && staircaseCard.parentNode) {
+      staircaseCard.parentNode.insertBefore(card, staircaseCard.nextSibling);
+    } else {
+      dc.appendChild(card);
+    }
+  }
+
+
+  // -------------------------------------------------
+  // OPPORTUNITY MEDALS + MODAL  (v6)
+  // -------------------------------------------------
+  function openOppModal(cluster, index, whyText) {
+    var existing = document.getElementById('opp-modal-backdrop');
+    if (existing) existing.remove();
+
+    var medals     = ['🥇', '🥈', '🥉'];
+    var rankLabels = ['Top pick', 'Second pick', 'Third pick'];
+
+    var backdrop = document.createElement('div');
+    backdrop.className = 'opp-modal-backdrop';
+    backdrop.id        = 'opp-modal-backdrop';
+
+    backdrop.innerHTML =
+      '<div class="opp-modal">' +
+        '<button class="opp-modal-close" id="opp-modal-close-btn">✕</button>' +
+        '<div class="opp-modal-rank">' + medals[index] + ' ' + rankLabels[index] + '</div>' +
+        '<div class="opp-modal-title">' + cluster.name + '</div>' +
+        '<div class="opp-modal-section">' +
+          '<div class="opp-modal-label">What</div>' +
+          '<div class="opp-modal-text">' + cluster.what + '</div>' +
+        '</div>' +
+        '<div class="opp-modal-section">' +
+          '<div class="opp-modal-label">Why it matters</div>' +
+          '<div class="opp-modal-text">' + whyText + '</div>' +
+        '</div>' +
+        '<div class="opp-modal-section">' +
+          '<div class="opp-modal-label">First step</div>' +
+          '<div class="opp-modal-text">' + cluster.firstStep + '</div>' +
+        '</div>' +
+      '</div>';
+
+    document.body.appendChild(backdrop);
+
+    backdrop.addEventListener('click', function (e) {
+      if (e.target === backdrop) backdrop.remove();
+    });
+    document.getElementById('opp-modal-close-btn').addEventListener('click', function () {
+      backdrop.remove();
+    });
+    var escH = function (e) {
+      if (e.key === 'Escape') { backdrop.remove(); document.removeEventListener('keydown', escH); }
+    };
+    document.addEventListener('keydown', escH);
+  }
+
+  function renderOpportunityMedals() {
+    var dc = document.getElementById('dash-content');
+    if (!dc) return;
+
+    // Remove stale container on retake
+    var old = document.getElementById('opp-medals-container');
+    if (old) old.remove();
+
+    var medals = ['🥇', '🥈', '🥉'];
+
+    // Find engine's opportunity blocks
+    var oppBlocks = [];
+    dc.querySelectorAll('.result-block').forEach(function (block) {
+      var lbl = block.querySelector('div');
+      if (lbl && /^Opportunity \d/.test(lbl.textContent.trim())) oppBlocks.push(block);
+    });
+    if (oppBlocks.length === 0) return;
+
+    var q1 = answers.q1;
+    var container = document.createElement('div');
+    container.id  = 'opp-medals-container';
+
+    top3Clusters.forEach(function (c, i) {
+      var whyText = c.why.replace('{{df}}', Math.round((q1.d + q1.f) * 4) + '');
+      var card    = document.createElement('div');
+      card.className = 'opp-medal-card';
+      card.innerHTML =
+        '<div class="opp-medal-emoji">' + medals[i] + '</div>' +
+        '<div style="flex:1">' +
+          '<div class="opp-medal-name">' + c.name + '</div>' +
+          '<div class="opp-medal-hint">Click for details</div>' +
+        '</div>' +
+        '<div style="color:#d0d0d0;font-size:1rem;">›</div>';
+
+      // IIFE to capture loop vars
+      (function (cluster, idx, why) {
+        card.addEventListener('click', function () { openOppModal(cluster, idx, why); });
+      }(c, i, whyText));
+
+      container.appendChild(card);
+    });
+
+    oppBlocks[0].parentNode.insertBefore(container, oppBlocks[0]);
+    oppBlocks.forEach(function (b) { b.style.display = 'none'; });
+  }
+
+
+
+  // ─── Checkbox change delegation  (v8) ───────────────────
+  document.addEventListener('change', function (e) {
+    var el = e.target;
+    if (el.dataset.changeAction !== 'cluster-task-toggle') return;
+    var cid     = el.dataset.clusterId;
+    var taskIdx = parseInt(el.dataset.taskIdx, 10);
+    toggleClusterTask(cid, taskIdx, el.checked);
+  });
+
+  // -------------------------------------------------
+  // TRACKER PANEL  (v7)
+  // -------------------------------------------------
+
+  function unlockTracker() {
+    var btn = document.getElementById('nav-tracker');
+    if (!btn || !btn.classList.contains('locked')) return;
+    btn.classList.remove('locked');
+    btn.onclick = function () { showPanel('tracker'); };
+    var locked  = document.getElementById('tracker-locked');
+    var content = document.getElementById('tracker-content');
+    if (locked)  locked.style.display  = 'none';
+    if (content) content.style.display = 'block';
+  }
+
+
+  // ─── PROCESS POINT & CLUSTER TASK MODEL  (v9) ─────────────
+
+  // Each task: { text, pp: null|'1.x'|'2.x'|…, link: null|{cluster,taskIdx} }
+  // pp  = which of the 14 process points this task completes
+  // link = for shared process points, the matching task in the other cluster
+  var CLUSTER_TASKS = {
+    clickup: [
+      { text: 'Create dedicated ClickUp workspace for client projects',                                                   pp: null,  link: null },
+      { text: 'Build standard project template with phases: Onboarding, Delivery, Close',                                 pp: null,  link: null },
+      { text: 'Define task statuses matching your delivery workflow (To Do / In Progress / Review / Done)',                pp: null,  link: null },
+      { text: 'Set up client-folder structure with permission groups (internal vs client view)',                           pp: null,  link: null },
+      { text: 'Configure recurring task templates for standard weekly check-ins and deliverables',                        pp: null,  link: null },
+      { text: 'Build ClickUp form to capture client intake data; link responses to project template',                     pp: null,  link: null },
+      { text: 'Set up Zapier: Typeform submission → auto-create ClickUp project with intake data; notify team',            pp: '2.5', link: { cluster: 'typeform_calendly', taskIdx: 7 } },
+      { text: 'Automate task assignments: new ClickUp project → assign default team member per phase',                     pp: '3.1', link: null },
+      { text: 'Build founder review dashboard with ownership tracking and blocker-flag system',                           pp: '3.3', link: null },
+      { text: 'Set up Zapier: ClickUp project status “Done” → trigger final invoice in Xero',                          pp: '4.1', link: { cluster: 'xero_stripe', taskIdx: 6 } }
+    ],
+    pandadoc: [
+      { text: 'Create master proposal template in PandaDoc (logo, pricing table, e-sign block)',                          pp: null,  link: null },
+      { text: 'Add dynamic fields for client name, scope, pricing — linked to HubSpot CRM variables',                     pp: null,  link: null },
+      { text: 'Build a service-menu / pricing library in PandaDoc for reusable line items',                               pp: null,  link: null },
+      { text: 'Set up internal approval workflow: proposal drafted → review required before sending',                      pp: null,  link: null },
+      { text: 'Send first live proposal from PandaDoc template; confirm client can open and sign',                        pp: '1.2', link: null },
+      { text: 'Enable proposal open-tracking; configure Zapier/HubSpot auto follow-up if unopened after 48 h',           pp: '1.3', link: { cluster: 'hubspot', taskIdx: 5 } },
+      { text: 'Set up e-signature completion webhook → push signed status back to HubSpot deal stage',                     pp: null,  link: null },
+      { text: 'Set up Zapier: PandaDoc signed → auto-send onboarding contract; notify team on Slack',                      pp: '2.1', link: null },
+      { text: 'Build onboarding agreement template with custom fields (start date, deliverables, payment terms)',         pp: null,  link: null },
+      { text: 'Test full pipeline: dummy deal → proposal sent → signed → onboarding contract auto-sent',                 pp: null,  link: null }
+    ],
+    xero_stripe: [
+      { text: 'Connect Stripe account; configure products/prices matching your service tiers',                            pp: null,  link: null },
+      { text: 'Link Xero to Stripe via native integration (or Zapier) for automatic payment reconciliation',              pp: null,  link: null },
+      { text: 'Set up Zapier: PandaDoc contract signed → create Stripe deposit invoice; auto-send to client',              pp: '2.2', link: null },
+      { text: 'Set up Xero invoice template with brand colours and standard payment terms',                               pp: null,  link: null },
+      { text: 'Configure automatic payment reminders in Xero (3 days before, day of, 7 days overdue)',                   pp: '4.2', link: null },
+      { text: 'Set up Zapier: Stripe payment confirmed → trigger onboarding email + Calendly booking link to client',      pp: '2.3', link: null },
+      { text: 'Create Zapier flow: project-close signal from ClickUp → auto-send final invoice via Xero + Stripe',         pp: '4.1', link: { cluster: 'clickup', taskIdx: 9 } },
+      { text: 'Set up Zapier: Stripe payment failed → Slack alert to finance channel',                                     pp: null,  link: null },
+      { text: 'Create repeating invoices in Xero for retainer clients (monthly auto-send)',                               pp: null,  link: null },
+      { text: 'End-to-end test: signed contract → deposit invoice → paid → Xero reconciled → onboarding triggered',         pp: null,  link: null }
+    ],
+    slack: [
+      { text: 'Create Slack channels for client projects; establish naming convention',                                   pp: null,  link: null },
+      { text: 'Set up one #project-updates channel per active client; archive on project close',                         pp: null,  link: null },
+      { text: 'Install ClickUp–Slack integration: task status changes and blockers post to the project channel',          pp: '3.2', link: null },
+      { text: 'Configure PandaDoc Slack alert: proposal opened by client → notify account manager',                        pp: null,  link: null },
+      { text: 'Set up Zapier: ClickUp task overdue → post reminder to #team-alerts channel',                               pp: null,  link: null },
+      { text: 'Create #new-client channel; Zapier posts welcome message on new ClickUp project creation',                pp: null,  link: null },
+      { text: 'Build Slack workflow for weekly status prompt: auto-post every Monday at 9 am',                           pp: null,  link: null },
+      { text: 'Add Stripe payment alert: successful payment → post to #finance channel',                                   pp: null,  link: null },
+      { text: 'Set Slack DND hours and notification preferences for the full team',                                       pp: null,  link: null },
+      { text: 'End-to-end test: all Slack automation triggers fire correctly on a staging project',                       pp: null,  link: null }
+    ],
+    hubspot: [
+      { text: 'Set up HubSpot CRM pipeline with stages matching your sales process',                                     pp: null,  link: null },
+      { text: 'Create contact and company properties for all key client data points',                                     pp: null,  link: null },
+      { text: 'Build deal stages: Lead → Qualified → Proposal Sent → Negotiation → Closed Won / Lost',                   pp: null,  link: null },
+      { text: 'Configure lead capture form on website → auto-create HubSpot contact + deal on submission',                 pp: '1.1', link: null },
+      { text: 'Enable HubSpot meeting scheduler link for discovery calls (syncs with Calendly/calendar)',                 pp: null,  link: null },
+      { text: 'Set up HubSpot sequence: proposal sent → 2-day follow-up if unopened; linked to PandaDoc tracking',         pp: '1.3', link: { cluster: 'pandadoc', taskIdx: 5 } },
+      { text: 'Configure HubSpot workflow: deal Closed Won → trigger onboarding Zap; notify team',                         pp: null,  link: null },
+      { text: 'Link HubSpot deals to PandaDoc: deal fields auto-populate proposal template variables',                   pp: null,  link: null },
+      { text: 'Set up HubSpot workflow: 30 days after project close → auto check-in email + referral ask',                 pp: '4.3', link: null },
+      { text: 'End-to-end test: form submit → CRM contact → deal → proposal → closed → follow-up triggered',             pp: null,  link: null }
+    ],
+    typeform_calendly: [
+      { text: 'Build Typeform intake questionnaire: project scope, budget, timeline, goals',                              pp: null,  link: null },
+      { text: 'Style Typeform to match brand (logo, colours, custom thank-you screen)',                                   pp: null,  link: null },
+      { text: 'Create Calendly event types for discovery calls (30-min and 60-min options)',                              pp: null,  link: null },
+      { text: 'Configure Calendly → Zoom/Google Meet integration for auto-generated video links',                          pp: null,  link: null },
+      { text: 'Embed Calendly booking link on website and in email signature',                                            pp: null,  link: null },
+      { text: 'Set up Zapier: Calendly booking confirmed → auto-send Typeform intake link to prospect',                    pp: null,  link: null },
+      { text: 'Add Calendly reminder sequences: email + SMS 24 h and 1 h before call',                                   pp: null,  link: null },
+      { text: 'Set up Zapier: Typeform submitted → create HubSpot contact + deal; trigger ClickUp project with intake data; notify team', pp: '2.5', link: { cluster: 'clickup', taskIdx: 6 } },
+      { text: 'Connect Typeform responses to a backup data store (Google Sheet or Airtable)',                             pp: null,  link: null },
+      { text: 'End-to-end test: Calendly booked → Typeform link sent → submitted → HubSpot + ClickUp auto-populated',       pp: null,  link: null }
+    ]
+  };
+
+  // Per-task checked state (mirrors CLUSTER_TASKS shape)
+  var clusterTaskState = (function () {
+    var s = {};
+    Object.keys(CLUSTER_TASKS).forEach(function (cid) {
+      s[cid] = CLUSTER_TASKS[cid].map(function () { return false; });
+    });
+    return s;
+  }());
+
+  // Per-process-point completion; 2.4 = Calendly already in use
+  var processPointState = {
+    '1.1': false, '1.2': false, '1.3': false,
+    '2.1': false, '2.2': false, '2.3': false, '2.4': true,  '2.5': false,
+    '3.1': false, '3.2': false, '3.3': false,
+    '4.1': false, '4.2': false, '4.3': false
+  };
+
+  // Tracks clusters the user has explicitly checked tasks in (not auto-propagated)
+  var clusterUserTouched = {};
+
+  // ─── Helpers ─────────────────────────────────────────────
+  function getClusterName(cid) {
+    var scored = window._lastScored || [];
+    for (var i = 0; i < scored.length; i++) {
+      if (scored[i].cluster.id === cid) return scored[i].cluster.name;
+    }
+    return cid;
+  }
+
+  // A process point is complete when every cluster task tagged with it is checked
+  function isPPComplete(pp) {
+    var ok = true;
+    Object.keys(CLUSTER_TASKS).forEach(function (cid) {
+      CLUSTER_TASKS[cid].forEach(function (task, i) {
+        if (task.pp === pp && !clusterTaskState[cid][i]) ok = false;
+      });
+    });
+    return ok;
+  }
+
+  // ─── Toast notification ───────────────────────────────────
+  var _ppNotifTimer         = null;
+  var _ppNotifTargetCluster = null;
+
+  function showPPNotification(clusterName, clusterId) {
+    _ppNotifTargetCluster = clusterId;
+    var el = document.getElementById('pp-notification');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'pp-notification';
+      document.body.appendChild(el);
+    }
+    el.innerHTML =
+      '<div class="pp-notif-body">' +
+        '<span class="pp-notif-emoji">🎉</span>' +
+        '<span class="pp-notif-text">Completing this also progressed you in <strong>' +
+          clusterName + '</strong>!</span>' +
+      '</div>' +
+      '<div class="pp-notif-actions">' +
+        '<button class="pp-notif-take-me" data-action="pp-notif-goto">Take me there</button>' +
+        '<button class="pp-notif-dismiss" data-action="pp-notif-dismiss">✕</button>' +
+      '</div>';
+    el.classList.add('pp-notif-visible');
+    if (_ppNotifTimer) clearTimeout(_ppNotifTimer);
+    _ppNotifTimer = setTimeout(hidePPNotification, 8000);
+  }
+
+  function hidePPNotification() {
+    var el = document.getElementById('pp-notification');
+    if (el) el.classList.remove('pp-notif-visible');
+    if (_ppNotifTimer) { clearTimeout(_ppNotifTimer); _ppNotifTimer = null; }
+    // Don't clear _ppNotifTargetCluster so "take me there" still works briefly
+  }
+
+  function gotoPPCluster() {
+    var cid = _ppNotifTargetCluster;
+    hidePPNotification();
+    if (!cid) return;
+    var scored = window._lastScored || [];
+    var rank   = -1;
+    scored.forEach(function (s, i) { if (s.cluster.id === cid) rank = i; });
+    if (rank < 0) return;
+    var navBtn = document.getElementById('nav-tracker');
+    if (navBtn) navBtn.click();
+    // Small delay so panel switches before subpage renders
+    setTimeout(function () { openTrackerSubpage(rank); }, 50);
+  }
+
+  // ─── Progress bar update ──────────────────────────────────
+  function updateTaskProgress(clusterId) {
+    var state = clusterTaskState[clusterId] || [];
+    var done  = state.filter(Boolean).length;
+    var total = state.length;
+    var pct   = total > 0 ? Math.round(done / total * 100) : 0;
+    var fill  = document.getElementById('task-progress-fill');
+    var lbl   = document.getElementById('task-progress-label');
+    if (fill) fill.style.width = pct + '%';
+    if (lbl)  lbl.textContent  = done + ' of ' + total + ' tasks complete';
+  }
+
+  // ─── Task toggle: propagate links + update score ──────────
+  function toggleClusterTask(clusterId, taskIdx, checked) {
+    var state = clusterTaskState[clusterId];
+    if (!state) return;
+
+    clusterUserTouched[clusterId] = true;  // explicit user action
+    state[taskIdx] = checked;
+
+    // Update DOM of toggled item (if subpage is open)
+    var item = document.getElementById('cluster-task-' + taskIdx);
+    if (item) {
+      if (checked) item.classList.add('done');
+      else         item.classList.remove('done');
+    }
+
+    updateTaskProgress(clusterId);
+
+    var task = CLUSTER_TASKS[clusterId][taskIdx];
+    if (!task) return;
+
+    // ── Auto-propagate to linked task (shared process point) ─
+    if (task.link) {
+      var lCid = task.link.cluster;
+      var lIdx = task.link.taskIdx;
+      if (clusterTaskState[lCid] && clusterTaskState[lCid][lIdx] !== checked) {
+        clusterTaskState[lCid][lIdx] = checked;
+        updateTaskProgress(lCid);
+        if (checked) showPPNotification(getClusterName(lCid), lCid);
+      }
+    }
+
+    // ── Update process point + staircase ─────────────────────
+    if (task.pp) {
+      var pp       = task.pp;
+      var wasDone  = processPointState[pp];
+      var isNowDone = isPPComplete(pp);
+      if (isNowDone !== wasDone) {
+        processPointState[pp] = isNowDone;
+        if (isNowDone) {
+          implementedSteps = Math.min(implementedSteps + 1, TOTAL_STEPS);
+        } else {
+          implementedSteps = Math.max(implementedSteps - 1, 1);
+        }
+        if (typeof updateDashboardScore === 'function') updateDashboardScore();
+        renderStaircaseVisual();
+      }
+    }
+
+    renderTrackerGrid();
+  }
+
+  // ─── TRACKER GRID  (v9) ──────────────────────────────────
+  function renderTrackerGrid() {
+    var gridView = document.getElementById('tracker-grid-view');
+    if (!gridView) return;
+    var scored = window._lastScored || [];
+    if (scored.length === 0) return;
+
+    var medals     = ['🥇', '🥈', '🥉'];
+    var rankLabels = ['Top pick', 'Second pick', 'Third pick'];
+
+    var html = '<h1 class="tracker-panel-heading">Automation Pathways</h1>'
+      + '<p class="tracker-panel-sub">Your ranked automation opportunities — click any to explore.</p>'
+      + '<div class="tracker-grid">';
+
+    scored.forEach(function (s, i) {
+      var c         = s.cluster;
+      var cid       = c.id;
+      var rankLabel = i < 3 ? (medals[i] + ' ' + rankLabels[i]) : 'Rank ' + (i + 1);
+
+      var tasks   = CLUSTER_TASKS[cid] || [];
+      var state   = clusterTaskState[cid] || [];
+      var ppTasks = tasks.filter(function (t) { return t.pp; });
+      var ppDone  = tasks.reduce(function (acc, t, j) {
+        return acc + (t.pp && state[j] ? 1 : 0);
+      }, 0);
+      var isComplete = ppTasks.length > 0 && ppDone === ppTasks.length;
+
+      var isTouched   = !!clusterUserTouched[cid];
+      var bottomBadge = isComplete
+        ? '<span class="tracker-card-complete">✓ Complete</span>'
+        : (isTouched && ppDone > 0
+            ? '<span class="tracker-card-progress-badge">' + ppDone + ' / ' + ppTasks.length + ' steps</span>'
+            : (i < 3 ? '<span class="tracker-card-badge">Recommended</span>' : ''));
+
+      html +=
+        '<div class="tracker-card' + (isComplete ? ' tracker-card-done' : '') +
+          '" data-action="tracker-open" data-cluster-idx="' + i + '">' +
+          '<div class="tracker-card-rank">' + rankLabel + '</div>' +
+          '<div class="tracker-card-name">' + c.name + '</div>' +
+          '<div class="tracker-card-desc">' + c.description + '</div>' +
+          bottomBadge +
+        '</div>';
+    });
+
+    html += '</div>';
+    gridView.innerHTML = html;
+  }
+
+  // ─── TRACKER SUBPAGE  (v9) ───────────────────────────────
+  function openTrackerSubpage(idx) {
+    var scored = window._lastScored || [];
+    if (!scored[idx]) return;
+    var c   = scored[idx].cluster;
+    var cid = c.id;
+
+    var medals     = ['🥇', '🥈', '🥉'];
+    var rankLabels = ['Top pick', 'Second pick', 'Third pick'];
+    var rankLabel  = idx < 3 ? (medals[idx] + ' ' + rankLabels[idx]) : 'Rank ' + (idx + 1);
+
+    var subView  = document.getElementById('tracker-subpage-view');
+    var gridView = document.getElementById('tracker-grid-view');
+    if (!subView || !gridView) return;
+
+    var tasks  = CLUSTER_TASKS[cid] || [];
+    var state  = clusterTaskState[cid] || [];
+    var done   = state.filter(Boolean).length;
+    var total  = state.length;
+    var pct    = total > 0 ? Math.round(done / total * 100) : 0;
+    var ppTasks = tasks.filter(function (t) { return t.pp; });
+    var ppDone  = tasks.reduce(function (acc, t, i) {
+      return acc + (t.pp && state[i] ? 1 : 0);
+    }, 0);
+
+    var tasksHTML = tasks.map(function (task, i) {
+      var chk    = state[i] ? 'checked' : '';
+      var cls    = state[i] ? ' done' : '';
+      var mClass = task.pp ? ' milestone' : '';
+      return '<div class="task-item' + cls + mClass + '" id="cluster-task-' + i + '">' +
+        '<label class="task-item-label">' +
+          '<input type="checkbox" ' + chk +
+            ' data-change-action="cluster-task-toggle"' +
+            ' data-cluster-id="' + cid + '"' +
+            ' data-task-idx="' + i + '">' +
+          '<span>' + task.text + '</span>' +
+        '</label>' +
+      '</div>';
+    }).join('');
+
+    subView.innerHTML =
+      '<div class="tracker-subpage-header">' +
+        '<div>' +
+          '<p class="tracker-subpage-rank">' + rankLabel + '</p>' +
+          '<h1 class="tracker-subpage-name">' + c.name + '</h1>' +
+        '</div>' +
+        '<button class="tracker-back-btn" data-action="tracker-back">← Back</button>' +
+      '</div>' +
+      '<div class="task-progress-wrap">' +
+        '<div class="task-progress-track">' +
+          '<div class="task-progress-fill" id="task-progress-fill" style="width:' + pct + '%"></div>' +
+        '</div>' +
+        '<p class="task-progress-label" id="task-progress-label">' + done + ' of ' + total + ' tasks complete</p>' +
+      '</div>' +
+      '<div class="task-list">' + tasksHTML + '</div>';
+
+    gridView.style.display = 'none';
+    subView.style.display  = 'block';
+    window.scrollTo(0, 0);
+  }
+
+  function closeTrackerSubpage() {
+    var subView  = document.getElementById('tracker-subpage-view');
+    var gridView = document.getElementById('tracker-grid-view');
+    if (!subView || !gridView) return;
+    subView.style.display  = 'none';
+    gridView.style.display = 'block';
+    renderTrackerGrid();   // refresh completion badges
+    window.scrollTo(0, 0);
+  }
+
+  // -------------------------------------------------
+  // MOVE CLUSTER SCORES TO DEV TOOLS  (v7)
+  // -------------------------------------------------
+
+  function renderDevToolsClusterScores() {
+    var section = document.getElementById('dt-cluster-section');
+    var tbody   = document.getElementById('dt-cluster-tbody');
+    if (!section || !tbody) return;
+    var scored = window._lastScored || [];
+    if (scored.length === 0) return;
+
+    tbody.innerHTML = scored.map(function (s, i) {
+      return '<tr>' +
+        '<td style="padding:7px 12px;border-bottom:1px solid #f8f8f8;color:#777;">' + (i + 1) + '</td>' +
+        '<td style="padding:7px 12px;border-bottom:1px solid #f8f8f8;color:#111;font-weight:500;">' + s.cluster.name + '</td>' +
+        '<td style="padding:7px 12px;border-bottom:1px solid #f8f8f8;color:#999;">' + Math.round(s.aos) + '</td>' +
+        '</tr>';
+    }).join('');
+
+    section.style.display = 'block';
+  }
+
+  // -------------------------------------------------
+  // HIDE SECTIONS FROM DASHBOARD  (v7)
+  // -------------------------------------------------
+
+  function hideDashboardSections() {
+    var dc = document.getElementById('dash-content');
+    if (!dc) return;
+
+    // Hide "All cluster scores" h2 + table
+    dc.querySelectorAll('h2').forEach(function (h) {
+      if (h.textContent.trim() === 'All cluster scores') {
+        h.style.display = 'none';
+        var next = h.nextElementSibling;
+        if (next && next.tagName === 'TABLE') next.style.display = 'none';
+      }
+    });
+
+    // Hide "Progress Tracker" h2, hint paragraph, and tasks div
+    dc.querySelectorAll('h2').forEach(function (h) {
+      if (h.textContent.trim() === 'Progress Tracker') {
+        h.style.display = 'none';
+        var p = h.nextElementSibling;
+        if (p && p.tagName === 'P') p.style.display = 'none';
+        var tasks = document.getElementById('dash-tracker-tasks');
+        if (tasks) tasks.style.display = 'none';
+      }
+    });
+  }
+
+  function renderStaircaseVisual() {
+    var dc = document.getElementById('dash-content');
+    if (!dc || dc.style.display === 'none') return;
+
+    var existing = document.getElementById('staircase-visual');
+
+    if (existing) {
+      // Subsequent renders: update SVG, sync band name, band progression, and description (v11)
+      var oldSvg = existing.querySelector('svg');
+      if (oldSvg) {
+        var tmp = document.createElement('div');
+        tmp.innerHTML = buildStaircaseSVG(implementedSteps);
+        existing.replaceChild(tmp.firstElementChild, oldSvg);
+      }
+      var srcBand   = dc.querySelector('.band-display');
+      var dstBand   = existing.querySelector('.staircase-band-name');
+      var dstStages = existing.querySelector('.staircase-band-stages');
+      var dstDesc   = existing.querySelector('.staircase-band-desc');
+      if (srcBand && dstBand) {
+        var newBand = srcBand.textContent.trim();
+        dstBand.textContent = newBand;
+        if (dstStages) dstStages.innerHTML = buildBandProgression(newBand);
+        if (dstDesc && BAND_DESCS[newBand]) dstDesc.textContent = BAND_DESCS[newBand];
+      }
+      return;
+    }
+
+    // First render: build the unified card
+    var srcBandEl = dc.querySelector('.band-display');
+    var bandName  = srcBandEl ? srcBandEl.textContent.trim() : '';
+
+    // Find "What this means" block to hide it; use BAND_DESCS for description text (v11)
+    var descText  = BAND_DESCS[bandName] || '';
+    var whatBlock = null;
+    var blocks = dc.querySelectorAll('.result-block');
+    blocks.forEach(function (block) {
+      var label = block.querySelector('div');
+      if (label && label.textContent.trim() === 'What this means') {
+        whatBlock = block;
+      }
+    });
+
+    var card = document.createElement('div');
+    card.id        = 'staircase-visual';
+    card.className = 'result-block';
+    card.innerHTML =
+      '<div class="staircase-label">Readiness Score</div>' +
+      buildStaircaseSVG(implementedSteps) +
+      '<div class="staircase-band-name">' + bandName + '</div>' +
+      '<div class="staircase-band-stages">' + buildBandProgression(bandName) + '</div>' +
+      '<p class="staircase-band-desc">' + descText + '</p>';
+
+    var h1 = dc.querySelector('h1');
+    dc.insertBefore(card, h1 ? h1.nextSibling : dc.firstChild);
+
+    // Hide the engine's score + band grid
+    var grid = dc.querySelector('div[style*="grid-template-columns"]');
+    if (grid) grid.style.display = 'none';
+
+    // Hide the standalone "What this means" block
+    if (whatBlock) whatBlock.style.display = 'none';
+  }
+
+  // -------------------------------------------------
+  // BAND DESCRIPTIONS (v11) — overrides engine text; keeps in sync with band changes
+  // -------------------------------------------------
+  var BAND_DESCS = {
+    'Manual':      'Most tasks are still managed manually or through disconnected tools. There is meaningful time being lost to repetitive admin that could be automated — the gains from here are substantial.',
+    'Developing':  'You have made a start on automation but most of your workflow is still manual. A few targeted tool adoptions will unlock significant time savings.',
+    'Operational': 'A solid portion of your operations is systematised. Focus now on closing the remaining gaps and connecting your tools so they work as a single system.',
+    'Scalable':    'Your operations are highly automated. You have the infrastructure to take on more clients without a proportional increase in admin overhead.'
+  };
+
+  // -------------------------------------------------
+  // Q1 SPLIT (v11) — move fields 5–8 into screen-q1b
+  // -------------------------------------------------
+  function splitQ1Scrollers() {
+    var src = document.getElementById('q1-scrollers');
+    var dst = document.getElementById('q1b-scrollers');
+    if (!src || !dst) return;
+    var rows = src.querySelectorAll('.scroller-row');
+    // Only move if source still has all 8+ rows (idempotent)
+    if (rows.length >= 5) {
+      [4, 5, 6, 7].forEach(function (idx) {
+        if (rows[idx]) dst.appendChild(rows[idx]);
+      });
+    }
+  }
+
+  var _origBuildScrollers = buildScrollers;
+  buildScrollers = function () {
+    _origBuildScrollers.apply(this, arguments);
+    splitQ1Scrollers();
+  };
+
+  // -------------------------------------------------
+  // HOOK INTO ENGINE
+  // Runs after engine script, so these override safely.
+  // -------------------------------------------------
+  var _origPopulate    = populateDashboard;
+  var _origUpdateScore = updateDashboardScore;
+
+  populateDashboard = function () {
+    _origPopulate.apply(this, arguments);
+    renderStaircaseVisual();
+    renderOverheadChart();
+    renderOpportunityMedals();
+    hideDashboardSections();
+    renderDevToolsClusterScores();
+    unlockTracker();
+    renderTrackerGrid();
+  };
+
+  updateDashboardScore = function () {
+    _origUpdateScore.apply(this, arguments);
+    renderStaircaseVisual();
+  };
+
+}());
+</script>
+
+
+</body>
+</html>
